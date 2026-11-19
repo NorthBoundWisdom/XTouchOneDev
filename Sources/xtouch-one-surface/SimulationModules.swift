@@ -29,17 +29,25 @@ struct SimulationModules {
             let binding: any RemoteBinding
             switch module {
             case .agent:
-                binding = AgentRemoteBinding(instanceID: "agent.default", plugin: try AgentPlugin(approvalPolicy: .interfaceOnly))
+                binding = AgentRemoteBinding(
+                    instanceID: "agent.default", plugin: try AgentPlugin(approvalPolicy: .interfaceOnly))
             case .robot:
-                binding = RobotRemoteBinding(instanceID: RobotRemoteBinding.defaultInstanceID,
+                binding = RobotRemoteBinding(
+                    instanceID: RobotRemoteBinding.defaultInstanceID,
                     plugin: try RobotPlugin(instanceID: lifetime + ".robot"))
             case .chassis:
-                binding = ChassisRemoteBinding(instanceID: ChassisRemoteBinding.defaultInstanceID,
+                binding = ChassisRemoteBinding(
+                    instanceID: ChassisRemoteBinding.defaultInstanceID,
                     plugin: try ChassisPlugin(instanceID: lifetime + ".chassis"))
             case .output:
-                binding = OutputRemoteBinding(instanceID: OutputRemoteBinding.defaultInstanceID,
-                    plugin: try ParameterOutputPlugin(limits: [.init(id: "output.value", minimum: 0, maximum: 1,
-                        maximumChange: 0.1, maximumVelocity: 0.25)], precision: .float32))
+                binding = OutputRemoteBinding(
+                    instanceID: OutputRemoteBinding.defaultInstanceID,
+                    plugin: try ParameterOutputPlugin(
+                        limits: [
+                            .init(
+                                id: "output.value", minimum: 0, maximum: 1,
+                                maximumChange: 0.1, maximumVelocity: 0.25)
+                        ], precision: .float32))
             }
             try registry.install(binding)
             _ = try registry.handle(instanceID: binding.instanceID, input: .start, at: 0)
@@ -53,7 +61,8 @@ struct SimulationModules {
 
     mutating func call(_ name: String, arguments: JSONValue, at time: Double) throws -> JSONValue {
         for id in instanceIDs { _ = try registry.handle(instanceID: id, input: .advance, at: time) }
-        return try registry.call(name, arguments: arguments,
-                                 context: .init(time: time, controlToken: UUID().uuidString, permitsOutputEnable: false))
+        return try registry.call(
+            name, arguments: arguments,
+            context: .init(time: time, controlToken: UUID().uuidString, permitsOutputEnable: false))
     }
 }

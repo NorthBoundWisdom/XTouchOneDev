@@ -6,7 +6,10 @@ struct FramingAndCoverageTests {
         var framer = XTouchOneMIDIFramer()
         #expect(framer.feed([0xB0, 70, 1, 70, 0xF8, 2, 0x90, 110]) == [[0xB0, 70, 1], [0xB0, 70, 2]])
         #expect(framer.feed([127, 0xF0, 0, 0x20, 0xFE, 0x32]) == [[0x90, 110, 127]])
-        #expect(framer.feed([0xF7, 5, 0xC0, 9, 0xB0, 80, 65]) == [[0xF0, 0, 0x20, 0x32, 0xF7], [0xC0, 9], [0xB0, 80, 65]])
+        #expect(
+            framer.feed([0xF7, 5, 0xC0, 9, 0xB0, 80, 65]) == [
+                [0xF0, 0, 0x20, 0x32, 0xF7], [0xC0, 9], [0xB0, 80, 65],
+            ])
         #expect(framer.discardedByteCount == 1)
     }
 
@@ -32,13 +35,18 @@ struct FramingAndCoverageTests {
             coverage.record([button, address, 127])
             coverage.record([button, address, 0])
         }
-        for message: [UInt8] in [[0xB2, 64, 127], [0xB2, 64, 0], [0x92, 110, 127], [0x92, 110, 0],
-                                 [0xB2, 70, 0], [0xB2, 70, 64], [0xB2, 88, 65], [0xB2, 88, 1], [0xB2, 80, 65]] {
+        for message: [UInt8] in [
+            [0xB2, 64, 127], [0xB2, 64, 0], [0x92, 110, 127], [0x92, 110, 0],
+            [0xB2, 70, 0], [0xB2, 70, 64], [0xB2, 88, 65], [0xB2, 88, 1], [0xB2, 80, 65],
+        ] {
             coverage.record(message)
         }
         let relative = mode == .midiRelative || mode == .controlChangeRelative
-        #expect(coverage.missing == ["fader:max"] + (relative ? ["encoder.turn:-1"]
-            : ["encoder.turn:increase", "encoder.turn:decrease"]))
+        #expect(
+            coverage.missing == ["fader:max"]
+                + (relative
+                    ? ["encoder.turn:-1"]
+                    : ["encoder.turn:increase", "encoder.turn:decrease"]))
         for message: [UInt8] in [[0xB2, 70, 127], [0xB2, 80, 66], [0xB2, 80, 1], [0xB2, 80, 65]] {
             coverage.record(message)
         }

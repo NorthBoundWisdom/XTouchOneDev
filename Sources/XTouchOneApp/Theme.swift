@@ -119,14 +119,20 @@ struct OverflowScrollView<Content: View>: View {
             .onGeometryChange(for: CGFloat.self, of: overflowViewportHeight) { viewport = $0 }
             .mask {
                 VStack(spacing: 0) {
-                    LinearGradient(colors: [.black.opacity(hiddenAbove ? 0 : 1), .black], startPoint: .top, endPoint: .bottom).frame(height: 18)
+                    LinearGradient(
+                        colors: [.black.opacity(hiddenAbove ? 0 : 1), .black], startPoint: .top, endPoint: .bottom
+                    ).frame(height: 18)
                     Color.black
-                    LinearGradient(colors: [.black, .black.opacity(hiddenBelow ? 0.15 : 1)], startPoint: .top, endPoint: .bottom).frame(height: 36)
+                    LinearGradient(
+                        colors: [.black, .black.opacity(hiddenBelow ? 0.15 : 1)], startPoint: .top, endPoint: .bottom
+                    ).frame(height: 36)
                 }
             }
             .overlay(alignment: .bottom) {
                 if hiddenBelow {
-                    Button { withAnimation(.snappy) { proxy.scrollTo(Self.bottomID, anchor: .bottom) } } label: {
+                    Button {
+                        withAnimation(.snappy) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+                    } label: {
                         Label("更多", systemImage: "chevron.down")
                             .font(.caption.bold())
                             .padding(.horizontal, 10).padding(.vertical, 4)

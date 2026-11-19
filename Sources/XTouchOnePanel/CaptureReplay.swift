@@ -7,16 +7,21 @@ public struct XTouchOneCaptureReplay: Sendable {
     public private(set) var console: XTouchOneConsole
     public private(set) var replayedMessages = 0
     public var reportedPosition: UInt8? {
-        guard case .number(let value)? = (try? console.session.observation(of: .faderPosition, at: 0))?.value else { return nil }
+        guard case .number(let value)? = (try? console.session.observation(of: .faderPosition, at: 0))?.value else {
+            return nil
+        }
         return UInt8(value)
     }
 
     public init(_ capture: XTouchOneCapture, workspace: XTouchOneWorkspace? = nil) throws {
         let profile = try capture.header.profile()
-        console = try XTouchOneConsole(link: .mock, profile: profile, displayRate: .unlimited, outputPolicy: .observe,
-                                      mechanismPolicy: .disabled, demoLinks: false, workspace: workspace)
+        console = try XTouchOneConsole(
+            link: .mock, profile: profile, displayRate: .unlimited, outputPolicy: .observe,
+            mechanismPolicy: .disabled, demoLinks: false, workspace: workspace)
         let review = try XTouchOneCaptureReview(capture)
-        guard review.problems.isEmpty else { throw XTouchOneCaptureError.invalidHeader("cannot replay a damaged timeline") }
+        guard review.problems.isEmpty else {
+            throw XTouchOneCaptureError.invalidHeader("cannot replay a damaged timeline")
+        }
         var framer = XTouchOneMIDIFramer()
         var generation: UInt64?
         for record in capture.records {

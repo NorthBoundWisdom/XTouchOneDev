@@ -5,10 +5,13 @@ import XTouchOneAdapter
 
 private let route = try! XTouchOneRoute(inputID: "in", outputID: "out", transportOrigin: .localVirtual)
 
-private func makeSession(output: XTouchOneOutputPolicy = .write,
-                         mechanism: XTouchOneMechanismPolicy = .localRecall) throws -> XTouchOneSession {
-    var session = try XTouchOneSession(source: .simulation, profile: XTouchOneMIDIProfile(mode: .midi, channel: 2),
-                                       displayRate: .unlimited, outputPolicy: output, mechanismPolicy: mechanism)
+private func makeSession(
+    output: XTouchOneOutputPolicy = .write,
+    mechanism: XTouchOneMechanismPolicy = .localRecall
+) throws -> XTouchOneSession {
+    var session = try XTouchOneSession(
+        source: .simulation, profile: XTouchOneMIDIProfile(mode: .midi, channel: 2),
+        displayRate: .unlimited, outputPolicy: output, mechanismPolicy: mechanism)
     try session.attach(route)
     return session
 }
@@ -20,8 +23,9 @@ private func release(_ session: inout XTouchOneSession) throws {
 
 struct RecallTests {
     @Test func recallIsRefusedUnlessEveryConditionHolds() throws {
-        var defaults = try XTouchOneSession(source: .simulation, profile: XTouchOneMIDIProfile(mode: .midi, channel: 2),
-                                            displayRate: .unlimited)
+        var defaults = try XTouchOneSession(
+            source: .simulation, profile: XTouchOneMIDIProfile(mode: .midi, channel: 2),
+            displayRate: .unlimited)
         #expect(defaults.mechanismPolicy == .disabled && defaults.outputPolicy == .observe)
         #expect(try defaults.recallFader(to: 1) == .refused(.notConnected))
         var observing = try makeSession(output: .observe)
@@ -39,7 +43,10 @@ struct RecallTests {
         #expect(try session.recallFader(to: 1) == .refused(.touched))
         _ = try session.receive([0x91, 110, 0], at: 0)
         #expect(try session.recallFader(to: 128) == .refused(.invalidPosition))
-        guard case .send(let send) = try session.recallFader(to: 100) else { Issue.record("expected a send"); return }
+        guard case .send(let send) = try session.recallFader(to: 100) else {
+            Issue.record("expected a send")
+            return
+        }
         #expect(send.bytes == [0xB1, 70, 100] && session.preflight(send) == .permitted)
         #expect(send.plan.requiredDirections == [.mechanism] && send.plan.affectedElements == ["fader"])
         #expect(send.plan.origin == .local && send.plan.deliveryMode == .direct)
@@ -48,7 +55,10 @@ struct RecallTests {
     @Test func aTouchOrLifecycleChangeAfterIssueStopsTheRecallAtTheGate() throws {
         var session = try makeSession()
         try release(&session)
-        guard case .send(let touchedLater) = try session.recallFader(to: 5) else { Issue.record("expected a send"); return }
+        guard case .send(let touchedLater) = try session.recallFader(to: 5) else {
+            Issue.record("expected a send")
+            return
+        }
         _ = try session.receive([0x91, 110, 127], at: 1)
         #expect(session.preflight(touchedLater) == .rejected(.nativeRejected(reason: "fader-not-released")))
         _ = try session.receive([0x91, 110, 0], at: 2)
@@ -65,7 +75,10 @@ struct RecallTests {
             var session = try makeSession()
             try release(&session)
             _ = try session.receive([0xB1, 70, 9], at: 0)
-            guard case .send(let send) = try session.recallFader(to: 90) else { Issue.record("expected a send"); return }
+            guard case .send(let send) = try session.recallFader(to: 90) else {
+                Issue.record("expected a send")
+                return
+            }
             let receipt = try session.complete(send, result: result, at: 1)
             #expect(receipt.creditedToCurrentScope == result.successfulSend)
             #expect(try session.observation(of: .faderPosition, at: 2).state == .unknown)
@@ -76,7 +89,10 @@ struct RecallTests {
         var session = try makeSession()
         try release(&session)
         _ = try session.receive([0xB1, 70, 9], at: 0)
-        guard case .send(let send) = try session.recallFader(to: 90) else { Issue.record("expected a send"); return }
+        guard case .send(let send) = try session.recallFader(to: 90) else {
+            Issue.record("expected a send")
+            return
+        }
         _ = try session.complete(send, result: .notAttempted(reason: "gate"), at: 1)
         #expect(try session.observation(of: .faderPosition, at: 2).value == .number(9))
     }
@@ -85,9 +101,15 @@ struct RecallTests {
         var session = try makeSession()
         try release(&session)
         session.grantDisplay(to: .remote(client: "panel"))
-        guard case .send(let recall) = try session.recallFader(to: 1) else { Issue.record("expected a send"); return }
+        guard case .send(let recall) = try session.recallFader(to: 1) else {
+            Issue.record("expected a send")
+            return
+        }
         _ = try session.complete(recall, result: .accepted, at: 0)
-        guard case .send(let again) = try session.recallFader(to: 1) else { Issue.record("expected a send"); return }
+        guard case .send(let again) = try session.recallFader(to: 1) else {
+            Issue.record("expected a send")
+            return
+        }
         #expect(again.plan.reference != recall.plan.reference, "every recall is its own send")
         #expect(session.queuedDisplayTargets.isEmpty)
         session.withdrawDisplay(from: .local)

@@ -24,8 +24,10 @@ public struct XTouchOneCaptureHeader: Codable, Equatable, Sendable {
     public var firmware: String?
     public var note: String?
 
-    public init(mode: XTouchOneMIDIMode, channel: UInt8, source: String, inputID: String? = nil,
-                inputName: String? = nil, firmware: String? = nil, note: String? = nil) {
+    public init(
+        mode: XTouchOneMIDIMode, channel: UInt8, source: String, inputID: String? = nil,
+        inputName: String? = nil, firmware: String? = nil, note: String? = nil
+    ) {
         self.mode = mode.rawValue
         self.channel = channel
         self.source = source
@@ -40,7 +42,9 @@ public struct XTouchOneCaptureHeader: Codable, Equatable, Sendable {
             throw XTouchOneCaptureError.invalidHeader("unsupported format or version")
         }
         guard let mode = XTouchOneMIDIMode(rawValue: mode) else { throw XTouchOneCaptureError.invalidHeader("mode") }
-        guard source == "hardware" || source == "simulation" else { throw XTouchOneCaptureError.invalidHeader("source") }
+        guard source == "hardware" || source == "simulation" else {
+            throw XTouchOneCaptureError.invalidHeader("source")
+        }
         do { return try XTouchOneMIDIProfile(mode: mode, channel: channel) } catch {
             throw XTouchOneCaptureError.invalidHeader("channel")
         }
@@ -107,8 +111,12 @@ public struct XTouchOneCaptureRecord: Codable, Equatable, Sendable {
             bytes.map { ($0 < 16 ? "0" : "") + String($0, radix: 16, uppercase: true) }.joined(separator: " ")
         }
         switch content {
-        case .input(let bytes): try c.encode("in", forKey: .direction); try c.encode(hex(bytes), forKey: .bytes)
-        case .output(let bytes): try c.encode("out", forKey: .direction); try c.encode(hex(bytes), forKey: .bytes)
+        case .input(let bytes):
+            try c.encode("in", forKey: .direction)
+            try c.encode(hex(bytes), forKey: .bytes)
+        case .output(let bytes):
+            try c.encode("out", forKey: .direction)
+            try c.encode(hex(bytes), forKey: .bytes)
         case .connected: try c.encode("connected", forKey: .event)
         case .disconnected: try c.encode("disconnected", forKey: .event)
         }

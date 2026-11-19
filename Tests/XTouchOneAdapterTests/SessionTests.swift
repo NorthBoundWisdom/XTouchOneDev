@@ -5,16 +5,20 @@ import XTouchOneAdapter
 
 private let rate = FeedbackQueueRate.bucket(perSecond: 2, burst: 2, failureCooldown: 1)
 
-private func makeSession(_ source: DeviceSource = .simulation, policy: XTouchOneOutputPolicy = .write,
-                         attached: Bool = true) throws -> XTouchOneSession {
-    var session = try XTouchOneSession(source: source, profile: XTouchOneMIDIProfile(mode: .midi, channel: 1),
-                                       displayRate: rate, outputPolicy: policy, mappingRevision: "rev-1")
+private func makeSession(
+    _ source: DeviceSource = .simulation, policy: XTouchOneOutputPolicy = .write,
+    attached: Bool = true
+) throws -> XTouchOneSession {
+    var session = try XTouchOneSession(
+        source: source, profile: XTouchOneMIDIProfile(mode: .midi, channel: 1),
+        displayRate: rate, outputPolicy: policy, mappingRevision: "rev-1")
     if attached { try session.attach(usb) }
     session.grantDisplay(to: .local)
     return session
 }
 
-private let usb = try! XTouchOneRoute(inputID: "in-1", outputID: "out-1", deviceID: "one-1", transportOrigin: .physicalUSB)
+private let usb = try! XTouchOneRoute(
+    inputID: "in-1", outputID: "out-1", deviceID: "one-1", transportOrigin: .physicalUSB)
 private let other = try! XTouchOneRoute(inputID: "in-2", outputID: "out-2", transportOrigin: .localVirtual)
 
 private func led(_ address: UInt8, _ state: XTouchOneButtonLED) -> XTouchOneDisplay {
@@ -29,7 +33,8 @@ struct SessionLifecycleTests {
         #expect(change.previousGeneration == 0 && change.generation == 1 && change.startedNewGeneration)
         #expect(try session.attach(usb).startedNewGeneration == false)
         guard case .event(let event) = try session.receive([0xB0, 70, 5], at: 2) else {
-            Issue.record("expected a fader event"); return
+            Issue.record("expected a fader event")
+            return
         }
         #expect(event.source == .hardware && event.elementID == "fader" && event.value == .number(5))
         #expect(event.context.id == "xtouch-one.Midi.ch1" && event.context.generation == "1")
@@ -126,8 +131,9 @@ struct SessionFeedbackTests {
         let off = try #require(try session.drainDisplay(at: 0.1).first)
         #expect(try session.requestDisplay(led(1, .on), origin: .local) == .queued)
         let on = try #require(try session.drainDisplay(at: 1).first)
-        #expect(try session.complete(off, result: .accepted, at: 1).creditedToCurrentScope == false,
-                "a later send to the same target was already issued")
+        #expect(
+            try session.complete(off, result: .accepted, at: 1).creditedToCurrentScope == false,
+            "a later send to the same target was already issued")
         #expect(try session.requestDisplay(led(1, .on), origin: .local) == .queued)
         let latest = on
         #expect(try session.complete(latest, result: .accepted, at: 1.1).creditedToCurrentScope)
@@ -144,13 +150,15 @@ struct SessionFeedbackTests {
         let accepted = try #require(try session.drainDisplay(at: 0).first)
         _ = try session.complete(accepted, result: .accepted, at: 0)
         guard case .send(let write) = try session.writeDisplay(.encoderRing(8), origin: .local) else {
-            Issue.record("expected a direct send"); return
+            Issue.record("expected a direct send")
+            return
         }
         let failed = try session.complete(write, result: .rejected(reason: "transport"), at: 1)
         #expect(failed.creditedToCurrentScope == false && failed.fact.hasTransportAttempt)
         #expect(failed.evidence?.outcome == .rejected(reason: "transport"))
-        #expect(try session.requestDisplay(.encoderRing(7), origin: .local) == .queued,
-                "an uncertain target is repainted even with the previously accepted bytes")
+        #expect(
+            try session.requestDisplay(.encoderRing(7), origin: .local) == .queued,
+            "an uncertain target is repainted even with the previously accepted bytes")
         #expect(try session.drainDisplay(at: 1.5).isEmpty)
         #expect(try session.drainDisplay(at: 2).map(\.bytes) == [[0xB0, 80, 7]])
         _ = try session.requestDisplay(.meter(1), origin: .local)
@@ -158,8 +166,9 @@ struct SessionFeedbackTests {
         #expect(throws: DeviceContractError.nonFiniteValue) {
             try session.complete(pending, result: .accepted, at: .infinity)
         }
-        #expect(try session.complete(pending, result: .accepted, at: 3).creditedToCurrentScope,
-                "a refused completion leaves the send outstanding")
+        #expect(
+            try session.complete(pending, result: .accepted, at: 3).creditedToCurrentScope,
+            "a refused completion leaves the send outstanding")
     }
 
     @Test func directWritesAreNeverSuppressedAndReplaceAQueuedRepaint() throws {
@@ -169,7 +178,8 @@ struct SessionFeedbackTests {
         var sends: [XTouchOneSend] = []
         for _ in 0..<3 {
             guard case .send(let send) = try session.writeDisplay(lcd, origin: .local) else {
-                Issue.record("expected a direct send"); return
+                Issue.record("expected a direct send")
+                return
             }
             #expect(session.preflight(send) == .permitted && send.plan.deliveryMode == .direct)
             #expect(try session.complete(send, result: .accepted, at: 0).fact.successfulSend)
@@ -199,7 +209,11 @@ struct SessionFeedbackTests {
 
     @Test func sendsIssuedBeforeALifecycleChangeAreStaleAndNeverCredited() throws {
         let changes: [(inout XTouchOneSession) throws -> Void] = [
-            { try $0.detach() }, { try $0.detach(); try $0.attach(usb) }, { try $0.attach(other) },
+            { try $0.detach() },
+            {
+                try $0.detach()
+                try $0.attach(usb)
+            }, { try $0.attach(other) },
             { try $0.selectProfile(XTouchOneMIDIProfile(mode: .controlChange, channel: 1)) },
         ]
         for change in changes {
@@ -230,8 +244,9 @@ struct SessionFeedbackTests {
 
     @Test(arguments: XTouchOneMIDIMode.allCases)
     func noDisplayRequestCanProduceAFaderTarget(_ mode: XTouchOneMIDIMode) throws {
-        var session = try XTouchOneSession(source: .hardware, profile: XTouchOneMIDIProfile(mode: mode, channel: 1),
-                                           displayRate: .unlimited, outputPolicy: .write)
+        var session = try XTouchOneSession(
+            source: .hardware, profile: XTouchOneMIDIProfile(mode: mode, channel: 1),
+            displayRate: .unlimited, outputPolicy: .write)
         try session.attach(usb)
         session.grantDisplay(to: .local)
         var displays = (UInt8(0)...34).flatMap { address in
@@ -242,7 +257,8 @@ struct SessionFeedbackTests {
         displays.append(.segmentDisplay(segments: Array(repeating: 0x7F, count: 12), dotsLow: 0x7F, dotsHigh: 0x1F))
         for display in displays {
             guard case .send(let send) = try session.writeDisplay(display, origin: .local) else {
-                Issue.record("expected a direct send"); return
+                Issue.record("expected a direct send")
+                return
             }
             #expect(session.preflight(send) == .permitted)
             #expect(!(send.bytes.count == 3 && send.bytes[0] & 0xF0 == 0xB0 && send.bytes[1] == 70))

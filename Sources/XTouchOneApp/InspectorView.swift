@@ -26,7 +26,11 @@ struct ControlInspectorView: View {
 
     private func names(_ selection: PanelSelection) -> (short: String, long: String) {
         switch selection {
-        case .key(let address): ("B\(address)", model.controlLabel("button.\(address)")?.name ?? XTouchOnePanelLayout.key(at: address)?.label ?? "")
+        case .key(let address):
+            (
+                "B\(address)",
+                model.controlLabel("button.\(address)")?.name ?? XTouchOnePanelLayout.key(at: address)?.label ?? ""
+            )
         case .fader: ("F", model.controlLabel("fader")?.name ?? "电动推子")
         case .encoder: ("ENC", model.controlLabel("encoder.turn")?.name ?? "编码器与灯环")
         case .jog: ("JOG", model.controlLabel("jog")?.name ?? "拨轮")
@@ -59,7 +63,9 @@ struct ControlInspectorView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionTitle("编码器", icon: "dial.medium")
                 HStack(spacing: 24) {
-                    Readout(title: "灯环（已发送）", value: model.console.shown.encoderRing.map { String($0) } ?? "—", color: Theme.ring)
+                    Readout(
+                        title: "灯环（已发送）", value: model.console.shown.encoderRing.map { String($0) } ?? "—",
+                        color: Theme.ring)
                     Readout(title: "输入累计", value: "\(model.console.encoderTicks)", color: Theme.observed)
                 }
                 softwareSlider(model.console.shown.encoderRing) { model.show(.encoderRing($0)) }
@@ -75,10 +81,13 @@ struct ControlInspectorView: View {
                         .accessibilityIdentifier("inspector.jogCount")
                     Button("清零") { model.resetJog() }.accessibilityIdentifier("inspector.resetJog")
                 }
-                Toggle("同步数码管", isOn: Binding(get: { model.console.jogDisplayLinked }, set: { model.setJogDisplayLinked($0) }))
-                    .disabled(!model.canWriteDisplay)
-                    .accessibilityIdentifier("inspector.jogDisplay")
-                    .help("同步后，数码管左侧显示最后一步，右侧显示累计，STOP 键也可清零。")
+                Toggle(
+                    "同步数码管",
+                    isOn: Binding(get: { model.console.jogDisplayLinked }, set: { model.setJogDisplayLinked($0) })
+                )
+                .disabled(!model.canWriteDisplay)
+                .accessibilityIdentifier("inspector.jogDisplay")
+                .help("同步后，数码管左侧显示最后一步，右侧显示累计，STOP 键也可清零。")
             }
             .insetStyle()
         case .meter:
@@ -112,8 +121,9 @@ struct ControlInspectorView: View {
             SectionTitle("按键", icon: "button.programmable")
             HStack(spacing: 24) {
                 Readout(title: "输入", value: down ? "按下" : "松开", color: down ? Theme.touch : Theme.observed)
-                Readout(title: "灯（已发送）", value: light == .on ? "点亮" : light == .flash ? "闪烁" : "熄灭",
-                        color: light == .off ? .secondary : Theme.value)
+                Readout(
+                    title: "灯（已发送）", value: light == .on ? "点亮" : light == .flash ? "闪烁" : "熄灭",
+                    color: light == .off ? .secondary : Theme.value)
             }
             if let key {
                 Picker("软件写入", selection: Binding(get: { light }, set: { model.show(.buttonLED(key.button, $0)) })) {
@@ -135,23 +145,28 @@ struct ControlInspectorView: View {
             HStack(spacing: 24) {
                 Readout(title: "目标", value: "\(Int(model.recallTarget))")
                 Readout(title: "观察", value: position.map { String($0) } ?? "—", color: Theme.observed)
-                Readout(title: "触摸", value: touched.map { $0 ? "是" : "否" } ?? "未知",
-                        color: touched == true ? Theme.touch : .secondary)
+                Readout(
+                    title: "触摸", value: touched.map { $0 ? "是" : "否" } ?? "未知",
+                    color: touched == true ? Theme.touch : .secondary)
             }
             HStack(spacing: 8) {
                 Text("召回目标").font(.caption).foregroundStyle(.secondary)
-                Slider(value: Binding(get: { model.recallTarget }, set: { model.recallTarget = $0.rounded() }), in: 0...127).accessibilityIdentifier("inspector.recallTarget")
+                Slider(
+                    value: Binding(get: { model.recallTarget }, set: { model.recallTarget = $0.rounded() }), in: 0...127
+                ).accessibilityIdentifier("inspector.recallTarget")
                 Button("发送位置") { model.sendFaderPosition() }
                     .disabled(!model.canSendFaderPosition)
                     .accessibilityIdentifier("inspector.sendFaderPosition")
             }
-            Label(touched == true ? "推子被触摸：松手后再发送位置" : "触摸状态未知：先触摸并松开推子",
-                  systemImage: "hand.raised.fill")
-                .font(.caption).foregroundStyle(Theme.touch)
-                .lineLimit(1)
-                .frame(height: 18, alignment: .leading)
-                .opacity(touched == false ? 0 : 1)
-                .accessibilityHidden(touched == false)
+            Label(
+                touched == true ? "推子被触摸：松手后再发送位置" : "触摸状态未知：先触摸并松开推子",
+                systemImage: "hand.raised.fill"
+            )
+            .font(.caption).foregroundStyle(Theme.touch)
+            .lineLimit(1)
+            .frame(height: 18, alignment: .leading)
+            .opacity(touched == false ? 0 : 1)
+            .accessibilityHidden(touched == false)
             Text("虚线推子与召回目标同步。点「发送位置」提交，实线显示设备回报的位置。")
                 .font(.caption2).foregroundStyle(.secondary)
         }
@@ -167,7 +182,11 @@ struct ControlInspectorView: View {
                 Text("颜色").font(.caption).foregroundStyle(.secondary)
                 ForEach(Self.colors, id: \.self) { color in
                     Circle().fill(Theme.lcd(color)).frame(width: 15, height: 15)
-                        .overlay { Circle().stroke(model.lcdColor == color ? Color.white : Color.white.opacity(0.2), lineWidth: model.lcdColor == color ? 2 : 1) }
+                        .overlay {
+                            Circle().stroke(
+                                model.lcdColor == color ? Color.white : Color.white.opacity(0.2),
+                                lineWidth: model.lcdColor == color ? 2 : 1)
+                        }
                         .onTapGesture { model.lcdColor = color }
                 }
             }
@@ -191,15 +210,17 @@ struct ControlInspectorView: View {
     private func addresses(_ selection: PanelSelection) -> some View {
         let notes = model.mode == .midi || model.mode == .midiRelative
         let channel = "ch\(model.channel)"
-        let pair: (input: String?, feedback: String?) = switch selection {
-        case .key(let address): ("\(notes ? "Note" : "CC") \(channel) #\(address)", "\(notes ? "Note" : "CC") \(channel) #\(address)")
-        case .fader: ("CC \(channel) #70 · 触摸 Note #110", "CC \(channel) #70（电机目标，仅本地召回）")
-        case .encoder: ("CC \(channel) #80", "CC \(channel) #80（灯环）")
-        case .jog: ("CC \(channel) #88", nil)
-        case .meter: (nil, "CC \(channel) #90")
-        case .lcd: (nil, "SysEx 00 20 32 41 4C")
-        case .segments: (nil, "SysEx 00 20 32 41 37")
-        }
+        let pair: (input: String?, feedback: String?) =
+            switch selection {
+            case .key(let address):
+                ("\(notes ? "Note" : "CC") \(channel) #\(address)", "\(notes ? "Note" : "CC") \(channel) #\(address)")
+            case .fader: ("CC \(channel) #70 · 触摸 Note #110", "CC \(channel) #70（电机目标，仅本地召回）")
+            case .encoder: ("CC \(channel) #80", "CC \(channel) #80（灯环）")
+            case .jog: ("CC \(channel) #88", nil)
+            case .meter: (nil, "CC \(channel) #90")
+            case .lcd: (nil, "SysEx 00 20 32 41 4C")
+            case .segments: (nil, "SysEx 00 20 32 41 37")
+            }
         return VStack(alignment: .leading, spacing: 8) {
             SectionTitle("MIDI 地址", icon: "arrow.left.arrow.right")
             if let input = pair.input { LabeledContent("输入 (TX)") { Text(input).font(.callout.monospaced()) } }

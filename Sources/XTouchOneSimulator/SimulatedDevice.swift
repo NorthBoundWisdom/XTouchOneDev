@@ -105,10 +105,13 @@ public struct XTouchOneSimulatedDevice: Equatable, Sendable {
         guard body.allSatisfy({ $0 < 0x80 }) else { return false }
         switch (message[5], body.count) {
         case (0x4C, 16):
-            guard body[0] == 0, body[1] < 0x40, let color = XTouchOneLCDColor(rawValue: body[1] & 0x07) else { return false }
+            guard body[0] == 0, body[1] < 0x40, let color = XTouchOneLCDColor(rawValue: body[1] & 0x07) else {
+                return false
+            }
             let text = body[2...].map { Character(UnicodeScalar($0)) }
-            lcd = XTouchOneSimulatedLCD(upper: String(text[0..<7]), lower: String(text[7..<14]), color: color,
-                                        invertUpper: body[1] & 0x10 != 0, invertLower: body[1] & 0x20 != 0)
+            lcd = XTouchOneSimulatedLCD(
+                upper: String(text[0..<7]), lower: String(text[7..<14]), color: color,
+                invertUpper: body[1] & 0x10 != 0, invertLower: body[1] & 0x20 != 0)
         case (0x37, 14):
             segments = Array(body[0..<12])
             segmentDots = Array(body[12...])

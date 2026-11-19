@@ -40,7 +40,9 @@ public struct XTouchOneCaptureReview: Equatable, Sendable {
                 let (next, overflow) = previous.seq.addingReportingOverflow(1)
                 if overflow || record.seq != next { problems.append("seq \(record.seq) follows \(previous.seq)") }
                 if record.at < previous.at { problems.append("seq \(record.seq): time runs backwards") }
-                if record.generation < previous.generation { problems.append("seq \(record.seq): generation decreases") }
+                if record.generation < previous.generation {
+                    problems.append("seq \(record.seq): generation decreases")
+                }
             }
             previous = record
             if generations.last?.generation != record.generation {
@@ -108,8 +110,9 @@ public struct XTouchOneCaptureReview: Equatable, Sendable {
             lines += coverage.unrecognized.map { "  " + hex($0) }
         }
         for generation in generations {
-            lines.append("generation \(generation.generation): \(generation.inputMessageCount) inputs from \(generation.firstAt) to \(generation.lastAt)"
-                + (generation.sawConnected ? ", connection event recorded" : ""))
+            lines.append(
+                "generation \(generation.generation): \(generation.inputMessageCount) inputs from \(generation.firstAt) to \(generation.lastAt)"
+                    + (generation.sawConnected ? ", connection event recorded" : ""))
             if let connected = generation.connectedAt, let first = generation.firstInputAt {
                 lines.append("  first input \(first - connected) s after connection")
             }

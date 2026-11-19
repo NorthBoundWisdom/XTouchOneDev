@@ -23,9 +23,10 @@ final class LiveCaptureWriter {
         handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         start = model.now
         cursor = model.console.log.last?.id ?? 0
-        let header = XTouchOneCaptureHeader(mode: model.mode, channel: model.channel, source: model.console.session.source.rawValue,
-                                           inputID: model.console.session.route?.inputID,
-                                           inputName: model.sources.first { $0.uniqueID == model.sourceID }?.name)
+        let header = XTouchOneCaptureHeader(
+            mode: model.mode, channel: model.channel, source: model.console.session.source.rawValue,
+            inputID: model.console.session.route?.inputID,
+            inputName: model.sources.first { $0.uniqueID == model.sourceID }?.name)
         try write(header)
         if model.isConnected {
             let generation = model.console.session.generation
@@ -35,7 +36,9 @@ final class LiveCaptureWriter {
     }
 
     func collect(_ entries: [XTouchOneConsole.Entry]) throws {
-        if let first = entries.first, first.id > cursor + 1 { throw XTouchOneCaptureError.invalidRecord(line: events + 2) }
+        if let first = entries.first, first.id > cursor + 1 {
+            throw XTouchOneCaptureError.invalidRecord(line: events + 2)
+        }
         for entry in entries where entry.id > cursor {
             defer { cursor = entry.id }
             if let connected = entry.connection {
@@ -53,7 +56,8 @@ final class LiveCaptureWriter {
     func close() throws { try handle.close() }
 
     private func append(_ content: XTouchOneCaptureRecord.Content, at time: Double, generation: UInt64) throws {
-        try write(XTouchOneCaptureRecord(seq: events + 1, at: max(0, time - start), generation: generation, content: content))
+        try write(
+            XTouchOneCaptureRecord(seq: events + 1, at: max(0, time - start), generation: generation, content: content))
         events += 1
     }
 
@@ -102,8 +106,10 @@ struct CaptureWorkspace: View {
                     Text(inspection.text).font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
                     if case .native(let capture, _) = inspection {
                         Button("回放输入至隔离模拟器") {
-                            do { replay = try XTouchOneCaptureReplay(capture); error = nil }
-                            catch { self.error = error.localizedDescription }
+                            do {
+                                replay = try XTouchOneCaptureReplay(capture)
+                                error = nil
+                            } catch { self.error = error.localizedDescription }
                         }.accessibilityIdentifier("capture.replay")
                     }
                     if let replay {
@@ -168,8 +174,10 @@ struct CaptureWorkspace: View {
         case "ring": return .encoderRing(UInt8(testValue))
         case "meter": return .meter(UInt8(testValue))
         case "lcd": return .lcd(upper: "TOP1234", lower: "BOT5678", color: .cyan, invertUpper: true, invertLower: false)
-        case "segments": return .segmentDisplay(segments: [0x3F, 6, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 7, 0x7F, 0x6F, 0x3F, 6],
-                                                dotsLow: 1, dotsHigh: 16)
+        case "segments":
+            return .segmentDisplay(
+                segments: [0x3F, 6, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 7, 0x7F, 0x6F, 0x3F, 6],
+                dotsLow: 1, dotsHigh: 16)
         default: return .buttonLED(XTouchOneButton(rawValue: testAddress)!, testState)
         }
     }

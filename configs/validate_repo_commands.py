@@ -16,7 +16,9 @@ def main() -> int:
     except RepoCommandManifestError as error:
         print(error, file=sys.stderr)
         return 1
-    print(f"Validated {summary.manifest_path} ({summary.configuration_count} Configs, {summary.variant_count} variants)")
+    print(
+        f"Validated {summary.manifest_path} ({summary.configuration_count} Configs, {summary.variant_count} variants)"
+    )
     return 0
 
 

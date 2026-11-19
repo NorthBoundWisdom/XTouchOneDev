@@ -15,8 +15,10 @@ public struct XTouchOneRoute: Equatable, Sendable {
     public let deviceID: String?
     public let transportOrigin: EndpointTransportOrigin
 
-    public init(inputID: String, outputID: String, deviceID: String? = nil,
-                transportOrigin: EndpointTransportOrigin) throws {
+    public init(
+        inputID: String, outputID: String, deviceID: String? = nil,
+        transportOrigin: EndpointTransportOrigin
+    ) throws {
         guard !inputID.isEmpty, !outputID.isEmpty, deviceID?.isEmpty != true else {
             throw XTouchOneMIDIError.invalidRoute
         }
@@ -78,8 +80,9 @@ public struct XTouchOneSession: Sendable {
 
     var grants: Set<XTouchOneOrigin> = []
     var queue: FeedbackQueue<String, XTouchOneDisplayPlan>
-    var requests = FeedbackRequestState<String, [UInt8]>(repeatedRequestPolicy: .suppressAfterAcceptedReceipt,
-                                                         withdrawnIntentPolicy: .discard)
+    var requests = FeedbackRequestState<String, [UInt8]>(
+        repeatedRequestPolicy: .suppressAfterAcceptedReceipt,
+        withdrawnIntentPolicy: .discard)
     var inFlight: [UInt64: XTouchOneDisplayPlan] = [:]
     var latestIssued: [String: UInt64] = [:]
     var nextReference: UInt64 = 0
@@ -88,19 +91,23 @@ public struct XTouchOneSession: Sendable {
     public var isConnected: Bool { route != nil }
 
     /// `displayRate` has no default because the hardware budget is not yet qualified.
-    public init(source: DeviceSource, profile: XTouchOneMIDIProfile, displayRate: FeedbackQueueRate,
-                outputPolicy: XTouchOneOutputPolicy = .observe,
-                mechanismPolicy: XTouchOneMechanismPolicy = .disabled, mappingRevision: String? = nil) throws {
+    public init(
+        source: DeviceSource, profile: XTouchOneMIDIProfile, displayRate: FeedbackQueueRate,
+        outputPolicy: XTouchOneOutputPolicy = .observe,
+        mechanismPolicy: XTouchOneMechanismPolicy = .disabled, mappingRevision: String? = nil
+    ) throws {
         self.source = source
         self.outputPolicy = outputPolicy
         self.mechanismPolicy = mechanismPolicy
         self.mappingRevision = mappingRevision
         self.profile = profile
         let identity = RouteIdentity(profile: profile, deviceID: nil, transportOrigin: nil)
-        connection = ConnectionState(snapshot: try ConnectionSnapshot(inputID: nil, outputID: nil,
-                                                                      transportGeneration: nil, isConnected: false,
-                                                                      extra: identity),
-                                     connectionGeneration: 0)
+        connection = ConnectionState(
+            snapshot: try ConnectionSnapshot(
+                inputID: nil, outputID: nil,
+                transportGeneration: nil, isConnected: false,
+                extra: identity),
+            connectionGeneration: 0)
         context = try DeviceContext(id: profile.contextID, generation: "0", mappingRevision: mappingRevision)
         scope = ContextScope(source: source, context: context, endpoint: nil)
         queue = try FeedbackQueue(rate: displayRate)
@@ -127,17 +134,20 @@ public struct XTouchOneSession: Sendable {
     public mutating func receive(_ message: [UInt8], at: Double) throws -> XTouchOneInputResult {
         guard let endpoint = inputEndpoint else { return .ignored(.disconnected) }
         guard let input = profile.decodeInput(message) else { return .ignored(.unrecognized) }
-        let event = try DeviceInputEvent(elementID: input.id, kind: input.kind, value: input.value, context: context,
-                                         endpoint: endpoint, source: source, at: at)
-        let fact: XTouchOneObservedFact? = switch (input.id, input.kind) {
-        case (Element.fader, .absolute): .faderPosition
-        case (Element.fader, .contactBegan), (Element.fader, .contactEnded): .faderContact
-        default: nil
-        }
+        let event = try DeviceInputEvent(
+            elementID: input.id, kind: input.kind, value: input.value, context: context,
+            endpoint: endpoint, source: source, at: at)
+        let fact: XTouchOneObservedFact? =
+            switch (input.id, input.kind) {
+            case (Element.fader, .absolute): .faderPosition
+            case (Element.fader, .contactBegan), (Element.fader, .contactEnded): .faderContact
+            default: nil
+            }
         if let fact {
-            observations[fact] = try DeviceObservation(targetID: fact.rawValue, value: input.value, state: .observed,
-                                                       evidence: .deviceReport, context: context, endpoint: endpoint,
-                                                       source: source, at: at)
+            observations[fact] = try DeviceObservation(
+                targetID: fact.rawValue, value: input.value, state: .observed,
+                evidence: .deviceReport, context: context, endpoint: endpoint,
+                source: source, at: at)
         }
         return .event(event)
     }
@@ -145,32 +155,43 @@ public struct XTouchOneSession: Sendable {
     /// The last report in the current generation, or an explicit unknown. Earlier generations never carry over.
     public func observation(of fact: XTouchOneObservedFact, at: Double) throws -> DeviceObservation {
         if let observed = observations[fact] { return observed }
-        let endpoint = try inputEndpoint ?? EndpointProvenance(endpointID: nil, deviceID: nil,
-                                                               connectionGeneration: generation,
-                                                               transportOrigin: .unknown)
-        return try DeviceObservation(targetID: fact.rawValue, value: nil, state: .unknown, evidence: nil,
-                                     context: context, endpoint: endpoint, source: source, at: at)
+        let endpoint =
+            try inputEndpoint
+            ?? EndpointProvenance(
+                endpointID: nil, deviceID: nil,
+                connectionGeneration: generation,
+                transportOrigin: .unknown)
+        return try DeviceObservation(
+            targetID: fact.rawValue, value: nil, state: .unknown, evidence: nil,
+            context: context, endpoint: endpoint, source: source, at: at)
     }
 
-    private mutating func apply(route next: XTouchOneRoute?,
-                                profile nextProfile: XTouchOneMIDIProfile) throws -> XTouchOneLifecycleChange {
-        let identity = RouteIdentity(profile: nextProfile, deviceID: next?.deviceID,
-                                     transportOrigin: next?.transportOrigin)
-        let snapshot = try ConnectionSnapshot(inputID: next?.inputID, outputID: next?.outputID,
-                                              transportGeneration: nil, isConnected: next != nil, extra: identity)
+    private mutating func apply(
+        route next: XTouchOneRoute?,
+        profile nextProfile: XTouchOneMIDIProfile
+    ) throws -> XTouchOneLifecycleChange {
+        let identity = RouteIdentity(
+            profile: nextProfile, deviceID: next?.deviceID,
+            transportOrigin: next?.transportOrigin)
+        let snapshot = try ConnectionSnapshot(
+            inputID: next?.inputID, outputID: next?.outputID,
+            transportGeneration: nil, isConnected: next != nil, extra: identity)
         var candidate = connection
         let transition = candidate.apply(snapshot)
         guard transition.invalidatesScope else {
-            return XTouchOneLifecycleChange(previousGeneration: generation, generation: generation,
-                                            discardedDisplayTargets: [])
+            return XTouchOneLifecycleChange(
+                previousGeneration: generation, generation: generation,
+                discardedDisplayTargets: [])
         }
         let generation = transition.currentGeneration
-        let nextContext = try DeviceContext(id: nextProfile.contextID, generation: String(generation),
-                                            mappingRevision: mappingRevision)
+        let nextContext = try DeviceContext(
+            id: nextProfile.contextID, generation: String(generation),
+            mappingRevision: mappingRevision)
         func endpoint(_ id: String?) throws -> EndpointProvenance? {
             guard let next, let id else { return nil }
-            return try EndpointProvenance(endpointID: id, deviceID: next.deviceID, connectionGeneration: generation,
-                                          transportOrigin: next.transportOrigin)
+            return try EndpointProvenance(
+                endpointID: id, deviceID: next.deviceID, connectionGeneration: generation,
+                transportOrigin: next.transportOrigin)
         }
         let nextInput = try endpoint(next?.inputID)
         let nextOutput = try endpoint(next?.outputID)
@@ -184,7 +205,8 @@ public struct XTouchOneSession: Sendable {
         observations.removeAll()
         requests.clear()
         latestIssued.removeAll()
-        return XTouchOneLifecycleChange(previousGeneration: transition.previousGeneration, generation: generation,
-                                        discardedDisplayTargets: queue.clear())
+        return XTouchOneLifecycleChange(
+            previousGeneration: transition.previousGeneration, generation: generation,
+            discardedDisplayTargets: queue.clear())
     }
 }

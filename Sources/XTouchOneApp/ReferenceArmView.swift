@@ -14,7 +14,9 @@ struct ReferenceArmView: View {
         var result: [Double] = []
         for joint in 1...6 {
             let id = ParameterID(rawValue: "arm.j\(joint)")
-            guard model.workspace.definition(id)?.unit == "°", let value = model.workspace.values[id] else { return nil }
+            guard model.workspace.definition(id)?.unit == "°", let value = model.workspace.values[id] else {
+                return nil
+            }
             result.append(value)
         }
         return result
@@ -48,7 +50,9 @@ struct ReferenceArmView: View {
                 model.editWorkspace { workspace in
                     var configuration = workspace.configuration
                     let existing = Set(configuration.parameters.map(\.id))
-                    configuration.parameters += try ExampleParameterSets.referenceArm().filter { !existing.contains($0.id) }
+                    configuration.parameters += try ExampleParameterSets.referenceArm().filter {
+                        !existing.contains($0.id)
+                    }
                     try workspace.apply(configuration, preserveValues: true)
                 }
             }
@@ -69,9 +73,13 @@ struct ReferenceArmView: View {
                 }
                 var chain = Path()
                 chain.addLines(xy)
-                context.stroke(chain, with: .color(Theme.value), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                context.stroke(
+                    chain, with: .color(Theme.value),
+                    style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
                 for point in xy {
-                    context.fill(Path(ellipseIn: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)), with: .color(.yellow))
+                    context.fill(
+                        Path(ellipseIn: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)),
+                        with: .color(.yellow))
                 }
             }
         }.insetStyle()

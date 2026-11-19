@@ -20,24 +20,31 @@ private func fullCapture(_ mode: XTouchOneMIDIMode) -> XTouchOneCapture {
     for clockwise in [true, true, false] { stream += device.turnEncoder(clockwise: clockwise) }
     var records = [XTouchOneCaptureRecord(seq: 1, at: 0, generation: 1, content: .connected)]
     for start in stride(from: 0, to: stream.count, by: 4) {
-        records.append(XTouchOneCaptureRecord(seq: records.count + 1, at: Double(start) / 100, generation: 1,
-                                              content: .input(Array(stream[start..<min(start + 4, stream.count)]))))
+        records.append(
+            XTouchOneCaptureRecord(
+                seq: records.count + 1, at: Double(start) / 100, generation: 1,
+                content: .input(Array(stream[start..<min(start + 4, stream.count)]))))
     }
     return XTouchOneCapture(header: header(mode), records: records)
 }
 
 struct CaptureTests {
     @Test func jsonLinesRoundTripAndStayReadable() throws {
-        let capture = XTouchOneCapture(header: header(), records: [
-            XTouchOneCaptureRecord(seq: 1, at: 0.5, generation: 1, content: .connected),
-            XTouchOneCaptureRecord(seq: 2, at: 1, generation: 1, content: .input([0xB0, 70, 0x0A])),
-            XTouchOneCaptureRecord(seq: 3, at: 2, generation: 1, content: .output([0x90, 1, 127])),
-            XTouchOneCaptureRecord(seq: 4, at: 3, generation: 1, content: .disconnected),
-        ])
+        let capture = XTouchOneCapture(
+            header: header(),
+            records: [
+                XTouchOneCaptureRecord(seq: 1, at: 0.5, generation: 1, content: .connected),
+                XTouchOneCaptureRecord(seq: 2, at: 1, generation: 1, content: .input([0xB0, 70, 0x0A])),
+                XTouchOneCaptureRecord(seq: 3, at: 2, generation: 1, content: .output([0x90, 1, 127])),
+                XTouchOneCaptureRecord(seq: 4, at: 3, generation: 1, content: .disconnected),
+            ])
         let text = try capture.jsonLines()
         #expect(try XTouchOneCapture(jsonLines: text) == capture)
         let lines = text.split(separator: "\n")
-        #expect(lines[0] == #"{"channel":1,"format":"xtouch-one-capture","inputID":"sim-in","inputName":"X-Touch One","mode":"Midi","source":"simulation","version":1}"#)
+        #expect(
+            lines[0]
+                == #"{"channel":1,"format":"xtouch-one-capture","inputID":"sim-in","inputName":"X-Touch One","mode":"Midi","source":"simulation","version":1}"#
+        )
         #expect(lines[2] == #"{"at":1,"bytes":"B0 46 0A","direction":"in","generation":1,"seq":2}"#)
         #expect(lines[4] == #"{"at":3,"event":"disconnected","generation":1,"seq":4}"#)
         #expect(try XTouchOneCapture(jsonLines: "\n" + text + "\n\n") == capture)
@@ -46,20 +53,24 @@ struct CaptureTests {
     @Test func malformedFilesAreRejectedWithTheirLine() throws {
         let head = try XTouchOneCapture.line(header())
         #expect(throws: XTouchOneCaptureError.empty) { try XTouchOneCapture(jsonLines: " \n") }
-        for bad in ["{}", head.replacingOccurrences(of: "\"version\":1", with: "\"version\":2"),
-                    head.replacingOccurrences(of: "Midi", with: "MC"),
-                    head.replacingOccurrences(of: "\"channel\":1", with: "\"channel\":17"),
-                    head.replacingOccurrences(of: "simulation", with: "guess")] {
+        for bad in [
+            "{}", head.replacingOccurrences(of: "\"version\":1", with: "\"version\":2"),
+            head.replacingOccurrences(of: "Midi", with: "MC"),
+            head.replacingOccurrences(of: "\"channel\":1", with: "\"channel\":17"),
+            head.replacingOccurrences(of: "simulation", with: "guess"),
+        ] {
             #expect(throws: XTouchOneCaptureError.self) { try XTouchOneCapture(jsonLines: bad) }
         }
-        for bad in [#"{"seq":1,"at":0,"generation":1}"#,
-                    #"{"seq":1,"at":0,"generation":1,"event":"reset"}"#,
-                    #"{"seq":1,"at":0,"generation":1,"event":"connected","bytes":"00"}"#,
-                    #"{"seq":1,"at":0,"generation":1,"direction":"both","bytes":"00"}"#,
-                    #"{"seq":1,"at":0,"generation":1,"direction":"in","bytes":""}"#,
-                    #"{"seq":1,"at":0,"generation":1,"direction":"in","bytes":"B0 4 7F"}"#,
-                    #"{"seq":1,"at":0,"generation":1,"direction":"in","bytes":"B0 GG 7F"}"#,
-                    #"{"seq":1,"at":0,"generation":-1,"event":"connected"}"#, "not json"] {
+        for bad in [
+            #"{"seq":1,"at":0,"generation":1}"#,
+            #"{"seq":1,"at":0,"generation":1,"event":"reset"}"#,
+            #"{"seq":1,"at":0,"generation":1,"event":"connected","bytes":"00"}"#,
+            #"{"seq":1,"at":0,"generation":1,"direction":"both","bytes":"00"}"#,
+            #"{"seq":1,"at":0,"generation":1,"direction":"in","bytes":""}"#,
+            #"{"seq":1,"at":0,"generation":1,"direction":"in","bytes":"B0 4 7F"}"#,
+            #"{"seq":1,"at":0,"generation":1,"direction":"in","bytes":"B0 GG 7F"}"#,
+            #"{"seq":1,"at":0,"generation":-1,"event":"connected"}"#, "not json",
+        ] {
             #expect(throws: XTouchOneCaptureError.invalidRecord(line: 3)) {
                 try XTouchOneCapture(jsonLines: head + "\n\n" + bad + "\n")
             }
@@ -95,8 +106,10 @@ struct CaptureTests {
         #expect(review.coverage.seen == ["button.0:press"] && review.coverage.otherChannels == [6])
         #expect(!review.isComplete)
         let text = review.text()
-        for expected in ["1/80 documented inputs", "other channels: 6", "  B5 46 03", "problem: seq 4 follows 2",
-                         "1 motor targets sent", "3 unframed bytes", "result: incomplete"] {
+        for expected in [
+            "1/80 documented inputs", "other channels: 6", "  B5 46 03", "problem: seq 4 follows 2",
+            "1 motor targets sent", "3 unframed bytes", "result: incomplete",
+        ] {
             #expect(text.contains(expected), "\(expected)")
         }
     }

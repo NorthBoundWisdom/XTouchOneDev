@@ -25,8 +25,12 @@ def main() -> int:
         ensure_dependency(ROOT, layout=module.LAYOUT)
         lock = json.loads((ROOT / module.LAYOUT.lock_file).read_text())
         revisions[module.LAYOUT.name] = lock["revision"]
-    subprocess.run(["swift", "package", "--scratch-path", "build/swiftpm", "dump-package"],
-                   cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(
+        ["swift", "package", "--scratch-path", "build/swiftpm", "dump-package"],
+        cwd=ROOT,
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
     MARKER.parent.mkdir(parents=True, exist_ok=True)
     MARKER.write_text(json.dumps({"schema_version": 1, "dependencies": revisions}, indent=2) + "\n")
     print("XTouchOneDev local configuration is ready.")

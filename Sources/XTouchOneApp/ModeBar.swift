@@ -71,8 +71,10 @@ struct ModeBar: View {
         }
     }
 
-    private func modeButton(_ identifier: String, _ title: String, _ icon: String, _ color: Color, selected: Bool,
-                            action: @escaping () -> Void) -> some View {
+    private func modeButton(
+        _ identifier: String, _ title: String, _ icon: String, _ color: Color, selected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
                 .font(.callout.weight(selected ? .bold : .regular))
@@ -80,8 +82,10 @@ struct ModeBar: View {
                 .padding(.horizontal, 10)
                 .frame(height: BarMetrics.height - 2 * BarMetrics.segmentInset)
                 .foregroundStyle(selected ? Color.black : Color.primary.opacity(0.8))
-                .background(selected ? color : Color.clear,
-                            in: RoundedRectangle(cornerRadius: BarMetrics.radius - BarMetrics.segmentInset + 1))
+                .background(
+                    selected ? color : Color.clear,
+                    in: RoundedRectangle(cornerRadius: BarMetrics.radius - BarMetrics.segmentInset + 1)
+                )
                 .contentShape(Rectangle())
         }
         .accessibilityIdentifier(identifier)
@@ -107,14 +111,22 @@ struct HeaderBar: View {
                 Label(error, systemImage: "xmark.octagon.fill").font(.caption).foregroundStyle(.red).lineLimit(1)
                     .accessibilityIdentifier("header.error")
             }
-            Button { model.selection = .fader } label: { Label("推子", systemImage: "slider.vertical.3") }
+            Button {
+                model.selection = .fader
+            } label: {
+                Label("推子", systemImage: "slider.vertical.3")
+            }
             .accessibilityIdentifier("header.selectFader")
             .buttonStyle(BarButtonStyle())
             .help("打开推子检查器")
-            Button { showsSettings = true } label: { Label("设置", systemImage: "gearshape") }
-                .labelStyle(.iconOnly).buttonStyle(BarButtonStyle()).help("设置")
-                .accessibilityIdentifier("header.settings")
-                .popover(isPresented: $showsSettings, arrowEdge: .bottom) { ConnectionSettingsView(model: model) }
+            Button {
+                showsSettings = true
+            } label: {
+                Label("设置", systemImage: "gearshape")
+            }
+            .labelStyle(.iconOnly).buttonStyle(BarButtonStyle()).help("设置")
+            .accessibilityIdentifier("header.settings")
+            .popover(isPresented: $showsSettings, arrowEdge: .bottom) { ConnectionSettingsView(model: model) }
             DeviceStatus(model: model)
         }
         .padding(.horizontal, 18)
@@ -190,9 +202,13 @@ struct ConnectionSettingsView: View {
                 .disabled(model.isConnected).accessibilityIdentifier("settings.output")
                 HStack {
                     Button(model.isConnected ? "断开" : "连接") { model.isConnected ? model.disconnect() : model.connect() }
-                        .disabled(model.link != .hardware || (!model.isConnected && !model.sources.contains {
-                            $0.uniqueID == model.sourceID && !$0.isOffline
-                        }))
+                        .disabled(
+                            model.link != .hardware
+                                || (!model.isConnected
+                                    && !model.sources.contains {
+                                        $0.uniqueID == model.sourceID && !$0.isOffline
+                                    })
+                        )
                         .accessibilityIdentifier("settings.connect")
                     Button("刷新端点") { model.refreshEndpoints() }.disabled(model.isConnected)
                     Spacer()
@@ -200,10 +216,14 @@ struct ConnectionSettingsView: View {
                 Toggle("允许电机召回", isOn: Binding(get: { model.allowRecall }, set: { model.configure(allowRecall: $0) }))
                     .disabled(model.consoleMode != .hardwareSend)
                     .accessibilityIdentifier("settings.allowRecall")
-                Text(model.link == .hardware ? "连接本身不发送任何字节。电机召回只在“允许发送”下可以打开。"
-                    : model.autoConnect && !model.autoConnectPaused ? "找到设备后将进入只监听。"
-                    : "先在顶部切到 Hardware，才能手动连接实体端点。")
-                    .font(.caption2).foregroundStyle(.secondary)
+                Text(
+                    model.link == .hardware
+                        ? "连接本身不发送任何字节。电机召回只在“允许发送”下可以打开。"
+                        : model.autoConnect && !model.autoConnectPaused
+                            ? "找到设备后将进入只监听。"
+                            : "先在顶部切到 Hardware，才能手动连接实体端点。"
+                )
+                .font(.caption2).foregroundStyle(.secondary)
             }
             .panelStyle()
 

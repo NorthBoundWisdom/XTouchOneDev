@@ -46,7 +46,10 @@ public enum XTouchOneBinding: Equatable, Codable, Sendable {
 public struct XTouchOneControlLabel: Equatable, Codable, Sendable {
     public var name: String
     public var color: XTouchOneControlColor?
-    public init(name: String, color: XTouchOneControlColor? = nil) { self.name = name; self.color = color }
+    public init(name: String, color: XTouchOneControlColor? = nil) {
+        self.name = name
+        self.color = color
+    }
 }
 
 public enum XTouchOneControlColor: String, CaseIterable, Codable, Sendable {
@@ -64,9 +67,11 @@ public struct XTouchOneConfiguration: Equatable, Codable, Sendable {
     public var programs: [String: [XTouchOneParameterAction]]
     public var scenes: [String: [ParameterID: Double]]
 
-    public init(parameters: [ParameterDefinition] = [], bindings: [String: XTouchOneBinding] = [:],
-                labels: [String: XTouchOneControlLabel] = [:], programs: [String: [XTouchOneParameterAction]] = [:],
-                scenes: [String: [ParameterID: Double]] = [:]) {
+    public init(
+        parameters: [ParameterDefinition] = [], bindings: [String: XTouchOneBinding] = [:],
+        labels: [String: XTouchOneControlLabel] = [:], programs: [String: [XTouchOneParameterAction]] = [:],
+        scenes: [String: [ParameterID: Double]] = [:]
+    ) {
         self.parameters = parameters
         self.bindings = bindings
         self.labels = labels
@@ -78,10 +83,15 @@ public struct XTouchOneConfiguration: Equatable, Codable, Sendable {
         let ids: [ParameterID] = ["level", "encoder", "jog"]
         let names = ["推子", "编码器", "拨轮"]
         let definitions = zip(ids, names).map { id, name in
-            try! ParameterDefinition(id: id, nameKey: name, group: "主控", minimum: 0, maximum: 127, defaultValue: 0, step: 1)
+            try! ParameterDefinition(
+                id: id, nameKey: name, group: "主控", minimum: 0, maximum: 127, defaultValue: 0, step: 1)
         }
-        return Self(parameters: definitions, bindings: ["fader": .parameter("level"),
-            "encoder.turn": .parameter("encoder"), "jog": .parameter("jog")])
+        return Self(
+            parameters: definitions,
+            bindings: [
+                "fader": .parameter("level"),
+                "encoder.turn": .parameter("encoder"), "jog": .parameter("jog"),
+            ])
     }
 
     public static let valueControls = ["fader", "encoder.turn", "jog"]
@@ -101,20 +111,27 @@ public struct XTouchOneConfiguration: Equatable, Codable, Sendable {
         guard ids.count == parameters.count else { throw XTouchOneWorkspaceError.duplicateParameter }
         for (name, actions) in programs {
             guard Self.valid(name), (1...64).contains(actions.count),
-                  actions.allSatisfy({ valid($0, parameters: ids) }) else { throw XTouchOneWorkspaceError.invalidProgram }
+                actions.allSatisfy({ valid($0, parameters: ids) })
+            else { throw XTouchOneWorkspaceError.invalidProgram }
         }
         for (control, binding) in bindings {
             switch binding {
             case .parameter(let id):
-                guard Self.valueControls.contains(control), ids.contains(id) else { throw XTouchOneWorkspaceError.invalidBinding }
+                guard Self.valueControls.contains(control), ids.contains(id) else {
+                    throw XTouchOneWorkspaceError.invalidBinding
+                }
             case .action(let action):
                 guard Self.triggerControls.contains(control), valid(action, parameters: ids) else {
                     throw XTouchOneWorkspaceError.invalidBinding
                 }
             case .program(let name):
-                guard Self.triggerControls.contains(control), programs[name] != nil else { throw XTouchOneWorkspaceError.invalidBinding }
+                guard Self.triggerControls.contains(control), programs[name] != nil else {
+                    throw XTouchOneWorkspaceError.invalidBinding
+                }
             case .agent(let slot):
-                guard Self.triggerControls.contains(control), (1...8).contains(slot) else { throw XTouchOneWorkspaceError.invalidBinding }
+                guard Self.triggerControls.contains(control), (1...8).contains(slot) else {
+                    throw XTouchOneWorkspaceError.invalidBinding
+                }
             }
         }
         guard labels.allSatisfy({ Self.controls.contains($0.key) && Self.valid($0.value.name) }) else {
@@ -223,13 +240,18 @@ public struct XTouchOneWorkspace: Sendable {
         switch (binding, event.kind, event.value) {
         case (.parameter(let id), .absolute, .number(let raw)):
             guard let definition = definition(id) else { throw XTouchOneWorkspaceError.unknownParameter }
-            let scaled = raw == 127 ? definition.maximum
+            let scaled =
+                raw == 127
+                ? definition.maximum
                 : definition.minimum + (definition.maximum - definition.minimum) * (raw / 127)
             try inputValue(id, value: scaled, element: event.elementID)
         case (.parameter(let id), .relative, .number(let delta)):
-            guard let definition = definition(id), let current = values[id] else { throw XTouchOneWorkspaceError.unknownParameter }
+            guard let definition = definition(id), let current = values[id] else {
+                throw XTouchOneWorkspaceError.unknownParameter
+            }
             let step = definition.step ?? (definition.maximum - definition.minimum) / 127
-            let target = definition.kind == .toggle
+            let target =
+                definition.kind == .toggle
                 ? (delta > 0 ? definition.maximum : definition.minimum)
                 : (current + step * delta)
             try inputValue(id, value: target, element: event.elementID)
@@ -282,10 +304,13 @@ public struct XTouchOneWorkspace: Sendable {
         values = next
     }
 
-    private static func canonicalValues(_ configuration: XTouchOneConfiguration, preferred: [ParameterID: Double]) throws
-        -> [ParameterID: Double] {
-        try Dictionary(uniqueKeysWithValues: configuration.parameters.map {
-            ($0.id, try $0.clamp(preferred[$0.id] ?? $0.defaultValue))
-        })
+    private static func canonicalValues(_ configuration: XTouchOneConfiguration, preferred: [ParameterID: Double])
+        throws
+        -> [ParameterID: Double]
+    {
+        try Dictionary(
+            uniqueKeysWithValues: configuration.parameters.map {
+                ($0.id, try $0.clamp(preferred[$0.id] ?? $0.defaultValue))
+            })
     }
 }

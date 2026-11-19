@@ -13,8 +13,9 @@ private struct Bench {
 
     init(_ mode: XTouchOneMIDIMode, channel: UInt8 = 4) throws {
         device = XTouchOneSimulatedDevice(mode: mode, channel: channel)
-        session = try XTouchOneSession(source: .simulation, profile: XTouchOneMIDIProfile(mode: mode, channel: channel),
-                                       displayRate: .unlimited, outputPolicy: .write)
+        session = try XTouchOneSession(
+            source: .simulation, profile: XTouchOneMIDIProfile(mode: mode, channel: channel),
+            displayRate: .unlimited, outputPolicy: .write)
         try session.attach(XTouchOneRoute(inputID: "sim-in", outputID: "sim-out", transportOrigin: .localVirtual))
         session.grantDisplay(to: .local)
     }
@@ -47,7 +48,9 @@ struct EndToEndTests {
         var coverage = XTouchOneInputCoverage(profile: bench.session.profile)
         var stream: [UInt8] = []
         for address in UInt8(0)...34 {
-            stream += bench.device.setButton(address, pressed: true) + [0xF8] + bench.device.setButton(address, pressed: false)
+            stream +=
+                bench.device.setButton(address, pressed: true) + [0xF8]
+                + bench.device.setButton(address, pressed: false)
         }
         stream += bench.device.setFootSwitch(pressed: true) + bench.device.setFootSwitch(pressed: false)
         stream += bench.device.setFaderTouched(true) + bench.device.moveFader(to: 0) + bench.device.moveFader(to: 127)
@@ -78,18 +81,24 @@ struct EndToEndTests {
         }
         _ = try bench.session.requestDisplay(.encoderRing(42), origin: .local)
         _ = try bench.session.requestDisplay(.meter(99), origin: .local)
-        _ = try bench.session.requestDisplay(.lcd(upper: "Speed", lower: "1.25m/s", color: .yellow,
-                                                  invertUpper: false, invertLower: true), origin: .local)
+        _ = try bench.session.requestDisplay(
+            .lcd(
+                upper: "Speed", lower: "1.25m/s", color: .yellow,
+                invertUpper: false, invertLower: true), origin: .local)
         let masks: [UInt8] = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F, 0, 0x40]
-        _ = try bench.session.requestDisplay(.segmentDisplay(segments: masks, dotsLow: 0x41, dotsHigh: 0x10), origin: .local)
+        _ = try bench.session.requestDisplay(
+            .segmentDisplay(segments: masks, dotsLow: 0x41, dotsHigh: 0x10), origin: .local)
         try bench.flush()
 
         #expect(bench.written == 39 && bench.device.ignored.isEmpty && bench.device.faderTargets.isEmpty)
         #expect(bench.device.buttonLEDs.count == 35)
         #expect(bench.device.buttonLEDs[0] == .on && bench.device.buttonLEDs[33] == .flash)
         #expect(bench.device.encoderRing == 42 && bench.device.meter == 99)
-        #expect(bench.device.lcd == XTouchOneSimulatedLCD(upper: "Speed  ", lower: "1.25m/s", color: .yellow,
-                                                          invertUpper: false, invertLower: true))
+        #expect(
+            bench.device.lcd
+                == XTouchOneSimulatedLCD(
+                    upper: "Speed  ", lower: "1.25m/s", color: .yellow,
+                    invertUpper: false, invertLower: true))
         #expect(bench.device.segments == masks && bench.device.segmentDots == [0x41, 0x10])
 
         _ = try bench.session.requestDisplay(.meter(99), origin: .local)
@@ -114,8 +123,9 @@ struct EndToEndTests {
         _ = try bench.session.requestDisplay(.meter(10), origin: .local)
         try bench.flush(at: 7)
         #expect(bench.written == 2, "nothing accepted earlier suppresses a request in the new generation")
-        #expect(try bench.fromDevice(bench.device.setButton(3, pressed: true)).isEmpty,
-                "the model still transmits notes, which the newly selected mode does not document")
+        #expect(
+            try bench.fromDevice(bench.device.setButton(3, pressed: true)).isEmpty,
+            "the model still transmits notes, which the newly selected mode does not document")
     }
 
     @Test func aSendWithdrawnBetweenDrainAndWriteNeverReachesTheDevice() throws {
@@ -130,13 +140,17 @@ struct EndToEndTests {
 
     @Test func onlyALocalRecallAfterAReleaseReachesTheMotor() throws {
         var device = XTouchOneSimulatedDevice(mode: .midiRelative, channel: 9)
-        var session = try XTouchOneSession(source: .simulation, profile: XTouchOneMIDIProfile(mode: .midiRelative, channel: 9),
-                                           displayRate: .unlimited, outputPolicy: .write, mechanismPolicy: .localRecall)
+        var session = try XTouchOneSession(
+            source: .simulation, profile: XTouchOneMIDIProfile(mode: .midiRelative, channel: 9),
+            displayRate: .unlimited, outputPolicy: .write, mechanismPolicy: .localRecall)
         try session.attach(XTouchOneRoute(inputID: "sim-in", outputID: "sim-out", transportOrigin: .localVirtual))
         #expect(try session.recallFader(to: 64) == .refused(.contactUnknown))
         _ = try session.receive(device.setFaderTouched(true), at: 0)
         _ = try session.receive(device.setFaderTouched(false), at: 1)
-        guard case .send(let send) = try session.recallFader(to: 64) else { Issue.record("expected a send"); return }
+        guard case .send(let send) = try session.recallFader(to: 64) else {
+            Issue.record("expected a send")
+            return
+        }
         #expect(session.preflight(send) == .permitted)
         device.receive(send.bytes)
         _ = try session.complete(send, result: .accepted, at: 2)
@@ -145,8 +159,10 @@ struct EndToEndTests {
 
     @Test func theModelRecordsAMotorTargetAndRejectsOtherTraffic() {
         var device = XTouchOneSimulatedDevice(mode: .midi, channel: 1)
-        let rejected: [[UInt8]] = [[0x91, 0, 127], [0x90, 35, 127], [0xB0, 0, 127], [0xB0, 81, 1],
-                                   [0xF0, 0, 0x20, 0x32, 0x41, 0x4C, 0, 0, 0xF7], [0xF0, 0x7E, 0x7F, 6, 1, 0xF7]]
+        let rejected: [[UInt8]] = [
+            [0x91, 0, 127], [0x90, 35, 127], [0xB0, 0, 127], [0xB0, 81, 1],
+            [0xF0, 0, 0x20, 0x32, 0x41, 0x4C, 0, 0, 0xF7], [0xF0, 0x7E, 0x7F, 6, 1, 0xF7],
+        ]
         for message in [[0xB0, 70, 64]] + rejected { device.receive(message) }
         #expect(device.faderTargets == [64] && device.ignored == rejected && device.buttonLEDs.isEmpty)
         for (value, state) in [(0, XTouchOneButtonLED.off), (63, .off), (64, .flash), (65, .on), (127, .on)] {

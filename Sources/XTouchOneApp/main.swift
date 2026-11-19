@@ -17,7 +17,9 @@ struct ContentView: View {
         .background(Theme.background)
         .preferredColorScheme(.dark)
         .onReceive(clock) { _ in model.tick() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in model.saveWorkspace() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            model.saveWorkspace()
+        }
     }
 }
 
@@ -46,9 +48,11 @@ private struct SurfaceArea: View {
         // Stacking has to buy a visibly larger device, so the layout does not flip on small resizes.
         let stacked = min(below, scaleRange.upperBound) > min(beside, scaleRange.upperBound) * 1.1
         let scale = min(max(stacked ? below : beside, scaleRange.lowerBound), scaleRange.upperBound)
-        let side = stacked
-            ? CGSize(width: min(width, max(natural.width * scale, maxSideWidth)),
-                     height: max(height - gap - natural.height * scale, minSideHeight))
+        let side =
+            stacked
+            ? CGSize(
+                width: min(width, max(natural.width * scale, maxSideWidth)),
+                height: max(height - gap - natural.height * scale, minSideHeight))
             : CGSize(width: min(max(width - gap - natural.width * scale, minSideWidth), maxSideWidth), height: height)
         return Plan(stacked: stacked, scale: scale, side: side)
     }
@@ -56,12 +60,16 @@ private struct SurfaceArea: View {
     var body: some View {
         GeometryReader { proxy in
             let plan = Self.plan(in: proxy.size)
-            let layout = plan.stacked ? AnyLayout(VStackLayout(spacing: Self.gap)) : AnyLayout(HStackLayout(alignment: .top, spacing: Self.gap))
+            let layout =
+                plan.stacked
+                ? AnyLayout(VStackLayout(spacing: Self.gap))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: Self.gap))
             let natural = SurfacePanelView.naturalSize
             layout {
                 SurfacePanelView(model: model)
                     .scaleEffect(plan.scale, anchor: .topLeading)
-                    .frame(width: natural.width * plan.scale, height: natural.height * plan.scale, alignment: .topLeading)
+                    .frame(
+                        width: natural.width * plan.scale, height: natural.height * plan.scale, alignment: .topLeading)
                 SidePanelView(model: model)
                     .frame(width: plan.side.width, height: plan.side.height)
             }
@@ -89,7 +97,8 @@ private enum SnapshotError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingOutput: "--snapshot requires a PNG output path."
-        case .invalidSize: "--size requires two positive integers (WIDTHxHEIGHT), up to 8192 per side and 16777216 total points."
+        case .invalidSize:
+            "--size requires two positive integers (WIDTHxHEIGHT), up to 8192 per side and 16777216 total points."
         case .invalidTouch: "--fader-touch requires touched, released, or unknown."
         }
     }
@@ -100,7 +109,8 @@ private func snapshotSize(arguments: [String]) throws -> NSSize {
     guard flag + 1 < arguments.count else { throw SnapshotError.invalidSize }
     let parts = arguments[flag + 1].split(separator: "x", omittingEmptySubsequences: false)
     guard parts.count == 2, let width = Int(parts[0]), let height = Int(parts[1]),
-          (1...8192).contains(width), (1...8192).contains(height), width * height <= 16_777_216 else {
+        (1...8192).contains(width), (1...8192).contains(height), width * height <= 16_777_216
+    else {
         throw SnapshotError.invalidSize
     }
     return NSSize(width: width, height: height)
@@ -123,18 +133,23 @@ func writeSnapshot(to path: String, arguments: [String]) throws {
         }
     }
     if arguments.contains("--hardware") { model.setMode(.hardwareListen) }
-    if let flag = arguments.firstIndex(of: "--tab"), flag + 1 < arguments.count, let tab = WorkspaceTab(rawValue: arguments[flag + 1]) {
+    if let flag = arguments.firstIndex(of: "--tab"), flag + 1 < arguments.count,
+        let tab = WorkspaceTab(rawValue: arguments[flag + 1])
+    {
         model.tab = tab
     }
     let host = NSHostingView(rootView: ContentView(model: model).frame(width: size.width, height: size.height))
-    let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size), styleMask: [.borderless],
-                          backing: .buffered, defer: false)
+    let window = NSWindow(
+        contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size), styleMask: [.borderless],
+        backing: .buffered, defer: false)
     window.appearance = NSAppearance(named: .darkAqua)
     window.contentView = host
     window.orderBack(nil)
     host.layoutSubtreeIfNeeded()
     RunLoop.main.run(until: Date().addingTimeInterval(0.6))
-    guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CocoaError(.fileWriteUnknown) }
+    guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+        throw CocoaError(.fileWriteUnknown)
+    }
     host.cacheDisplay(in: host.bounds, to: bitmap)
     guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
     try png.write(to: URL(fileURLWithPath: path))
@@ -149,7 +164,9 @@ if arguments.contains("--startup-smoke") {
 }
 if let flag = arguments.firstIndex(of: "--snapshot") {
     do {
-        guard flag + 1 < arguments.count, !arguments[flag + 1].hasPrefix("--") else { throw SnapshotError.missingOutput }
+        guard flag + 1 < arguments.count, !arguments[flag + 1].hasPrefix("--") else {
+            throw SnapshotError.missingOutput
+        }
         NSApplication.shared.setActivationPolicy(.prohibited)
         try writeSnapshot(to: arguments[flag + 1], arguments: arguments)
     } catch {

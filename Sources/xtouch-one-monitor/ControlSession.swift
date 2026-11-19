@@ -29,7 +29,8 @@ enum ControlError: Error, CustomStringConvertible {
         switch self {
         case .invalidArguments(let message), .invalidRequest(let message), .recallRefused(let message): message
         case .simulationOnly: "this operation is available only in a simulation session"
-        case .displayUnavailable: "display writes require an active output binding; restart with --write after endpoint loss"
+        case .displayUnavailable:
+            "display writes require an active output binding; restart with --write after endpoint loss"
         }
     }
 }
@@ -107,8 +108,12 @@ private struct EventPage: Encodable {
             detail = entry.text
             switch entry.result {
             case .accepted: outcome = "accepted"
-            case .rejected(let reason): outcome = "rejected"; self.reason = reason
-            case .notAttempted(let reason): outcome = "notAttempted"; self.reason = reason
+            case .rejected(let reason):
+                outcome = "rejected"
+                self.reason = reason
+            case .notAttempted(let reason):
+                outcome = "notAttempted"
+                self.reason = reason
             case nil: break
             }
         }
@@ -131,9 +136,11 @@ private final class ControlSession {
         self.inputID = inputID
         self.outputID = outputID
         if let outputID {
-            guard let endpoint = XTouchOneMIDIEndpoint.all(.destination).first(where: {
-                $0.uniqueID == outputID && !$0.isOffline && $0.isXTouchOne
-            }), let deviceID = endpoint.deviceID else {
+            guard
+                let endpoint = XTouchOneMIDIEndpoint.all(.destination).first(where: {
+                    $0.uniqueID == outputID && !$0.isOffline && $0.isXTouchOne
+                }), let deviceID = endpoint.deviceID
+            else {
                 throw ControlError.invalidArguments("--output requires an online X-Touch One destination")
             }
             outputDeviceID = deviceID
@@ -157,7 +164,9 @@ private final class ControlSession {
     }
 
     private var now: Double { ProcessInfo.processInfo.systemUptime - start }
-    private var displayAvailable: Bool { console.link == .mock || (output?.isCurrent == true && monitor?.isCurrent == true) }
+    private var displayAvailable: Bool {
+        console.link == .mock || (output?.isCurrent == true && monitor?.isCurrent == true)
+    }
 
     private func receive(_ event: XTouchOneMIDISourceMonitor.Event) {
         do {
@@ -169,9 +178,11 @@ private final class ControlSession {
                 guard outputDeviceID == nil || outputDeviceID == deviceID else {
                     throw ControlError.invalidArguments("input and output must belong to the same MIDI device")
                 }
-                try console.attach(XTouchOneRoute(inputID: String(endpoint.uniqueID),
-                                                  outputID: outputID.map(String.init) ?? "not-opened",
-                                                  deviceID: String(deviceID), transportOrigin: .physicalUSB), at: now)
+                try console.attach(
+                    XTouchOneRoute(
+                        inputID: String(endpoint.uniqueID),
+                        outputID: outputID.map(String.init) ?? "not-opened",
+                        deviceID: String(deviceID), transportOrigin: .physicalUSB), at: now)
             case .disconnected:
                 try console.detach(at: now)
                 withdrawHardwareOutput()
@@ -224,14 +235,13 @@ private final class ControlSession {
             return
         }
         let command: Command
-        do { command = try JSONDecoder().decode(Command.self, from: line) }
-        catch {
+        do { command = try JSONDecoder().decode(Command.self, from: line) } catch {
             try reject(.invalidRequest("expected a JSON request with string id and op"))
             return
         }
-        do { try handle(command) }
-        catch let error as ControlError { try reject(error, id: command.id) }
-        catch let error as XTouchOneMIDIError { try reject(.invalidArguments(String(describing: error)), id: command.id) }
+        do { try handle(command) } catch let error as ControlError { try reject(error, id: command.id) } catch let error
+            as XTouchOneMIDIError
+        { try reject(.invalidArguments(String(describing: error)), id: command.id) }
     }
 
     private func handle(_ command: Command) throws {
@@ -240,16 +250,24 @@ private final class ControlSession {
         switch command.op {
         case "status":
             let session = console.session
-            try reply(Status(source: session.source.rawValue, mode: session.profile.mode.rawValue, channel: session.profile.channel,
-                             generation: session.generation, connected: session.isConnected,
-                             inputID: inputID, outputID: outputID, displayWrite: displayAvailable,
-                             pendingDisplayTargets: session.queuedDisplayTargets, faderPosition: console.faderPosition,
-                             faderTouched: console.faderTouched, pressed: console.pressed.sorted(), cursor: cursor), to: command.id)
+            try reply(
+                Status(
+                    source: session.source.rawValue, mode: session.profile.mode.rawValue,
+                    channel: session.profile.channel,
+                    generation: session.generation, connected: session.isConnected,
+                    inputID: inputID, outputID: outputID, displayWrite: displayAvailable,
+                    pendingDisplayTargets: session.queuedDisplayTargets, faderPosition: console.faderPosition,
+                    faderTouched: console.faderTouched, pressed: console.pressed.sorted(), cursor: cursor),
+                to: command.id)
         case "events":
-            guard (0...cursor).contains(command.after) else { throw ControlError.invalidArguments("invalid event cursor") }
+            guard (0...cursor).contains(command.after) else {
+                throw ControlError.invalidArguments("invalid event cursor")
+            }
             let entries = console.log.filter { $0.id > command.after }.map(EventPage.Entry.init)
-            try reply(EventPage(cursor: cursor, truncated: (console.log.first?.id ?? 1) - 1 > command.after, entries: entries),
-                      to: command.id)
+            try reply(
+                EventPage(
+                    cursor: cursor, truncated: (console.log.first?.id ?? 1) - 1 > command.after, entries: entries),
+                to: command.id)
         case "display":
             guard displayAvailable else { throw ControlError.displayUnavailable }
             let request = try display(command.args, invertUpper: command.invertUpper, invertLower: command.invertLower)
@@ -311,7 +329,10 @@ private final class ControlSession {
             }
         }
         stdin.resume()
-        defer { stdin.cancel(); monitor?.stop() }
+        defer {
+            stdin.cancel()
+            monitor?.stop()
+        }
         while !stopped, eventError == nil, monitor?.connectionError == nil {
             try pump()
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
@@ -328,12 +349,18 @@ private struct CommandLines {
 
     mutating func append(_ byte: UInt8) {
         guard !overflowed else { return }
-        guard bytes.count < Self.maximumBytes else { overflowed = true; return }
+        guard bytes.count < Self.maximumBytes else {
+            overflowed = true
+            return
+        }
         bytes.append(byte)
     }
 
     mutating func takeLine() -> Data? {
-        defer { bytes = Data(); overflowed = false }
+        defer {
+            bytes = Data()
+            overflowed = false
+        }
         return overflowed ? nil : bytes
     }
 }
@@ -361,8 +388,9 @@ private func parseAction(_ args: [String]) throws -> XTouchOnePanelAction {
 
 @MainActor
 func runControlSession(_ arguments: [String]) throws {
-    let (options, flags, rest) = parse(arguments, options: ["--input", "--output", "--mode", "--channel", "--source"],
-                                      flags: ["--write"])
+    let (options, flags, rest) = parse(
+        arguments, options: ["--input", "--output", "--mode", "--channel", "--source"],
+        flags: ["--write"])
     guard rest.isEmpty else { fail(usage) }
     let selection = Selection(options)
     if selection.source == .simulation {

@@ -17,8 +17,9 @@ public enum XTouchOneCaptureInspection: Sendable {
             .enumerated().filter { !$0.element.allSatisfy(\.isWhitespace) }
         let decoder = JSONDecoder()
         if let first = lines.first,
-           let header = try? decoder.decode(ForeignLine.self, from: Data(first.element.utf8)),
-           header.kind == "capture-start", let model = header.session?.deviceModel, !model.isEmpty {
+            let header = try? decoder.decode(ForeignLine.self, from: Data(first.element.utf8)),
+            header.kind == "capture-start", let model = header.session?.deviceModel, !model.isEmpty
+        {
             var inputs = 0, outputs = 0
             for (index, line) in lines.dropFirst() {
                 guard let event = try? decoder.decode(ForeignLine.self, from: Data(line.utf8)) else {

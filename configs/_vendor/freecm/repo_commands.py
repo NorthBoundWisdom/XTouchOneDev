@@ -88,8 +88,7 @@ def _parse_jsonc(text: str, manifest_path: Path) -> Any:
         return json.loads(normalized)
     except json.JSONDecodeError as error:
         raise RepoCommandManifestError(
-            f"Invalid JSONC in {manifest_path}: {error.msg} "
-            f"at line {error.lineno} column {error.colno}"
+            f"Invalid JSONC in {manifest_path}: {error.msg} at line {error.lineno} column {error.colno}"
         ) from error
 
 
@@ -99,9 +98,7 @@ def _parse_action(action: str, value: object, manifest_path: Path) -> list[_Vari
     if not isinstance(value, list):
         _fail(manifest_path, f"commands.{action} must be an array")
 
-    variants = [
-        _parse_variant(action, entry, index, manifest_path) for index, entry in enumerate(value)
-    ]
+    variants = [_parse_variant(action, entry, index, manifest_path) for index, entry in enumerate(value)]
     _assert_unique_strings(
         [variant.id for variant in variants],
         manifest_path,
@@ -146,9 +143,7 @@ def _parse_config_fields(
 
     platforms: tuple[str, ...] | None = None
     if "platforms" in value:
-        platforms = _required_non_empty_string_array(
-            value["platforms"], manifest_path, f"{prefix}.platforms"
-        )
+        platforms = _required_non_empty_string_array(value["platforms"], manifest_path, f"{prefix}.platforms")
         _assert_unique_strings(platforms, manifest_path, f"{prefix}.platforms")
         for platform in platforms:
             if platform not in SUPPORTED_REPO_COMMAND_PLATFORMS:
@@ -171,9 +166,7 @@ def _parse_config_fields(
                 manifest_path,
                 f"{prefix}.defaults contains unsupported action {action!r}",
             )
-        defaults[action] = _required_string(
-            referenced_id, manifest_path, f"{prefix}.defaults.{action}"
-        )
+        defaults[action] = _required_string(referenced_id, manifest_path, f"{prefix}.defaults.{action}")
 
     if "readiness" in value:
         _parse_readiness(value["readiness"], manifest_path, f"{prefix}.readiness")
@@ -259,16 +252,13 @@ def _validate_relationships(
                 if configuration_id not in configuration_ids:
                     _fail(
                         manifest_path,
-                        f"commands.{action} variant {variant.id!r} references unknown "
-                        f"Config {configuration_id!r}",
+                        f"commands.{action} variant {variant.id!r} references unknown Config {configuration_id!r}",
                     )
 
     for configuration in configurations:
         defaults = configuration.defaults or {}
         for action in REPO_COMMAND_DEPENDENT_ACTIONS:
-            variants = [
-                variant for variant in actions[action] if configuration.id in variant.configurations
-            ]
+            variants = [variant for variant in actions[action] if configuration.id in variant.configurations]
             default_id = defaults.get(action)
             if not variants:
                 if default_id is not None:

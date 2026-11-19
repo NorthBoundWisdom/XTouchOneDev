@@ -10,8 +10,10 @@ struct WorkspaceTests {
         var configuration = XTouchOneConfiguration.standard
         configuration.bindings["button.4"] = .action(.step("level", 1))
         let profile = try XTouchOneMIDIProfile(mode: .midiRelative, channel: 1)
-        var console = try XTouchOneConsole(link: .hardware, profile: profile, displayRate: .unlimited,
-            outputPolicy: .observe, mechanismPolicy: .disabled, demoLinks: false, workspace: XTouchOneWorkspace(configuration: configuration))
+        var console = try XTouchOneConsole(
+            link: .hardware, profile: profile, displayRate: .unlimited,
+            outputPolicy: .observe, mechanismPolicy: .disabled, demoLinks: false,
+            workspace: XTouchOneWorkspace(configuration: configuration))
         try console.attach(XTouchOneRoute(inputID: "a", outputID: "b", transportOrigin: .physicalUSB), at: 0)
         try console.receive([0xB0, 70, 100], at: 1)
         #expect(console.faderPosition == 100 && console.workspace.values["level"] == 0)
@@ -63,7 +65,8 @@ struct WorkspaceTests {
         #expect(throws: XTouchOneWorkspaceError.incompatibleConfiguration) {
             try workspace.apply(configuration, preserveValues: false)
         }
-        #expect(workspace.configuration.device == XTouchOneConfiguration.deviceName && workspace.values["encoder"] == 88)
+        #expect(
+            workspace.configuration.device == XTouchOneConfiguration.deviceName && workspace.values["encoder"] == 88)
     }
 
     @Test func replayFramingAndLifecycleNeverReplayRecordedMotorOutput() throws {

@@ -62,16 +62,19 @@ public struct XTouchOneConsole: Sendable {
     private var lit: Set<UInt8> = []
     private var ring = 0
 
-    public init(link: Link, profile: XTouchOneMIDIProfile, displayRate: FeedbackQueueRate,
-                outputPolicy: XTouchOneOutputPolicy, mechanismPolicy: XTouchOneMechanismPolicy,
-                demoLinks: Bool = true, workspace: XTouchOneWorkspace? = nil, faderTarget: UInt8 = 64) throws {
+    public init(
+        link: Link, profile: XTouchOneMIDIProfile, displayRate: FeedbackQueueRate,
+        outputPolicy: XTouchOneOutputPolicy, mechanismPolicy: XTouchOneMechanismPolicy,
+        demoLinks: Bool = true, workspace: XTouchOneWorkspace? = nil, faderTarget: UInt8 = 64
+    ) throws {
         self.link = link
         self.demoLinks = demoLinks
         self.faderTarget = min(faderTarget, 127)
         self.workspace = try workspace ?? XTouchOneWorkspace()
-        session = try XTouchOneSession(source: link == .mock ? .simulation : .hardware, profile: profile,
-                                       displayRate: displayRate, outputPolicy: outputPolicy,
-                                       mechanismPolicy: mechanismPolicy)
+        session = try XTouchOneSession(
+            source: link == .mock ? .simulation : .hardware, profile: profile,
+            displayRate: displayRate, outputPolicy: outputPolicy,
+            mechanismPolicy: mechanismPolicy)
         session.grantDisplay(to: .local)
         shown = XTouchOneSimulatedDevice(mode: profile.mode, channel: profile.channel)
         if link == .mock { try session.attach(Self.mockRoute) }
@@ -79,7 +82,9 @@ public struct XTouchOneConsole: Sendable {
 
     public var faderPosition: UInt8? {
         if link == .mock { return mockFader }
-        guard case .number(let value)? = (try? session.observation(of: .faderPosition, at: 0))?.value else { return nil }
+        guard case .number(let value)? = (try? session.observation(of: .faderPosition, at: 0))?.value else {
+            return nil
+        }
         return UInt8(value)
     }
 
@@ -99,7 +104,9 @@ public struct XTouchOneConsole: Sendable {
 
     public mutating func attach(_ route: XTouchOneRoute, at: Double) throws {
         let change = try session.attach(route)
-        if change.startedNewGeneration { resetGeneration(at: at, connected: true, "connected, generation \(change.generation)") }
+        if change.startedNewGeneration {
+            resetGeneration(at: at, connected: true, "connected, generation \(change.generation)")
+        }
     }
 
     public mutating func detach(at: Double) throws {
@@ -113,7 +120,9 @@ public struct XTouchOneConsole: Sendable {
         jogDisplayLinked = false
         sentFaderTarget = nil
         workspace.endInputGroup()
-        if link == .hardware { shown = XTouchOneSimulatedDevice(mode: session.profile.mode, channel: session.profile.channel) }
+        if link == .hardware {
+            shown = XTouchOneSimulatedDevice(mode: session.profile.mode, channel: session.profile.channel)
+        }
         append(.note, [], text, at, connection: connected)
     }
 
@@ -220,8 +229,9 @@ public struct XTouchOneConsole: Sendable {
         guard session.isConnected, session.outputPolicy == .write else { return }
         for (control, binding) in workspace.configuration.bindings.sorted(by: { $0.key < $1.key }) {
             guard case .agent(let slot) = binding, control.hasPrefix("button."),
-                  let address = UInt8(control.dropFirst(7)), let button = XTouchOneButton(rawValue: address),
-                  let semantic = update.indicators[AgentPlugin.indicatorID(for: slot)]?.semantic else { continue }
+                let address = UInt8(control.dropFirst(7)), let button = XTouchOneButton(rawValue: address),
+                let semantic = update.indicators[AgentPlugin.indicatorID(for: slot)]?.semantic
+            else { continue }
             let state: XTouchOneButtonLED = semantic == .active ? .on : semantic == .attention ? .flash : .off
             try request(.buttonLED(button, state), at: at)
         }
@@ -230,8 +240,9 @@ public struct XTouchOneConsole: Sendable {
     /// Apply software parameter feedback to the bound encoder. A fader target is never emitted here.
     public mutating func repaintParameterFeedback(at: Double) throws {
         guard session.isConnected, session.outputPolicy == .write,
-              case .parameter(let id) = workspace.configuration.bindings["encoder.turn"],
-              let definition = workspace.definition(id), let value = workspace.values[id] else { return }
+            case .parameter(let id) = workspace.configuration.bindings["encoder.turn"],
+            let definition = workspace.definition(id), let value = workspace.values[id]
+        else { return }
         let position = UInt8((try definition.normalized(value) * 127).rounded())
         try request(.encoderRing(position), at: at)
     }
@@ -249,7 +260,9 @@ public struct XTouchOneConsole: Sendable {
             try request(.encoderRing(UInt8(ring)), at: at)
         case ("fader", .absolute, .number(let value)):
             try request(.meter(UInt8(value)), at: at)
-            try request(.lcd(upper: "Fader", lower: String(Int(value)), color: .cyan, invertUpper: true, invertLower: false), at: at)
+            try request(
+                .lcd(upper: "Fader", lower: String(Int(value)), color: .cyan, invertUpper: true, invertLower: false),
+                at: at)
         case ("jog", .relative, _) where !jogDisplayLinked:
             try request(XTouchOneSegmentFont.display(assignment: "Jo", counter: String(jogTicks)), at: at)
         default: break
@@ -264,7 +277,10 @@ public struct XTouchOneConsole: Sendable {
     }
 
     public mutating func setJogDisplayLinked(_ linked: Bool, at: Double) throws {
-        guard linked else { jogDisplayLinked = false; return }
+        guard linked else {
+            jogDisplayLinked = false
+            return
+        }
         if case .refused = try request(jogDisplay, at: at) { return }
         jogDisplayLinked = true
     }
@@ -292,16 +308,17 @@ public struct XTouchOneConsole: Sendable {
 
     /// The explicit local recall. Refusals are logged and returned.
     @discardableResult
-    public mutating func recallFader(to position: UInt8, at: Double,
-                                     write: (([UInt8]) -> FeedbackAttemptResult)? = nil) throws -> XTouchOneRecallOutcome {
+    public mutating func recallFader(
+        to position: UInt8, at: Double,
+        write: (([UInt8]) -> FeedbackAttemptResult)? = nil
+    ) throws -> XTouchOneRecallOutcome {
         let outcome = try session.recallFader(to: position)
         switch outcome {
         case .refused(let refusal): note("recall refused: \(refusal)", at: at)
         case .send(let send):
             let receipt = try deliver(send, at: at, write: write)
             if receipt.creditedToCurrentScope {
-                if link == .mock { mockFader = position }
-                else { sentFaderTarget = position }
+                if link == .mock { mockFader = position } else { sentFaderTarget = position }
             } else if receipt.fact.result.hasTransportAttempt {
                 sentFaderTarget = nil
             }
@@ -310,8 +327,10 @@ public struct XTouchOneConsole: Sendable {
     }
 
     @discardableResult
-    private mutating func deliver(_ send: XTouchOneSend, at: Double,
-                                  write: (([UInt8]) -> FeedbackAttemptResult)?) throws -> XTouchOneReceipt {
+    private mutating func deliver(
+        _ send: XTouchOneSend, at: Double,
+        write: (([UInt8]) -> FeedbackAttemptResult)?
+    ) throws -> XTouchOneReceipt {
         let result: FeedbackAttemptResult
         if case .rejected(let rejection) = session.preflight(send) {
             result = .notAttempted(reason: "\(rejection)")
@@ -328,11 +347,15 @@ public struct XTouchOneConsole: Sendable {
 
     public mutating func note(_ text: String, at: Double) { append(.note, [], text, at) }
 
-    private mutating func append(_ kind: Entry.Kind, _ bytes: [UInt8], _ text: String, _ at: Double,
-                                 result: FeedbackAttemptResult? = nil, connection: Bool? = nil) {
+    private mutating func append(
+        _ kind: Entry.Kind, _ bytes: [UInt8], _ text: String, _ at: Double,
+        result: FeedbackAttemptResult? = nil, connection: Bool? = nil
+    ) {
         nextEntry += 1
-        log.append(Entry(id: nextEntry, at: at, generation: session.generation, kind: kind, bytes: bytes, text: text,
-                         result: result, connection: connection))
+        log.append(
+            Entry(
+                id: nextEntry, at: at, generation: session.generation, kind: kind, bytes: bytes, text: text,
+                result: result, connection: connection))
         if log.count > Self.logLimit { log.removeFirst(log.count - Self.logLimit) }
     }
 

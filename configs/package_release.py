@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build, verify and keep a local X-Touch One ZIP and DMG."""
+
 import argparse
 import json
 import platform
@@ -31,8 +32,10 @@ def verify_app(app, architecture=None):
 def package(architecture):
     if sys.platform != "darwin":
         raise ValueError("Release packaging requires macOS.")
-    architectures = ("arm64", "x86_64") if architecture == "universal" else (
-        platform.machine() if architecture == "native" else architecture,
+    architectures = (
+        ("arm64", "x86_64")
+        if architecture == "universal"
+        else (platform.machine() if architecture == "native" else architecture,)
     )
     options = ["--scratch-path", f"build/package-swiftpm/{architecture}", "--configuration", "release"]
     for arch in architectures:
@@ -73,8 +76,15 @@ def package(architecture):
             startup_architectures.append(platform.machine())
             command(product / "bin/xtouch-one-surface", "--help", capture_output=True)
             image = stage / "startup.png"
-            command(app / "Contents/MacOS" / APP, "--snapshot", image, "--tab", "parameters", "--sample",
-                    capture_output=True)
+            command(
+                app / "Contents/MacOS" / APP,
+                "--snapshot",
+                image,
+                "--tab",
+                "parameters",
+                "--sample",
+                capture_output=True,
+            )
             if not image.is_file():
                 raise ValueError("The application did not render an isolated window.")
         if "x86_64" in architectures and platform.machine() == "arm64":
@@ -101,7 +111,9 @@ def package(architecture):
         zip_path = artifacts / f"{name}.zip"
         dmg_path = artifacts / f"{name}.dmg"
         command("ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", product, zip_path)
-        command("hdiutil", "create", "-quiet", "-volname", "X-Touch One", "-srcfolder", product, "-format", "UDZO", dmg_path)
+        command(
+            "hdiutil", "create", "-quiet", "-volname", "X-Touch One", "-srcfolder", product, "-format", "UDZO", dmg_path
+        )
         command("hdiutil", "verify", "-quiet", dmg_path)
         extracted = stage / "extracted"
         command("ditto", "-x", "-k", zip_path, extracted)

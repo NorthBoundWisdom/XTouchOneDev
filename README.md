@@ -42,7 +42,7 @@ swift test --scratch-path build/swiftpm
 
 **Package → Universal ZIP and DMG** 会调用 `python3 -B configs/package_release.py --architecture universal`，在 `build/deliveries/` 生成 ZIP、DMG、构建记录及 SHA-256。它复用锁定 Kit 的打包工具，检查二进制架构、签名和包外离线启动。签名类型为本地 ad-hoc。FreeCM 的构建和测试入口只使用隔离模拟。配置输入变化后面板显示 **Needs Config**，重新执行 Config 即可。
 
-`configs/source_root_workflow.py` 提供插件的初始化与更新入口（`--initrepo`、`--update`，都执行同一个配置），`--initlock` 报告两份锁文件，`--cleanbuild [--dry-run]` 只删除 `build/configured.json`、`build/swiftpm` 和 `build/app`，保留 `build/dependencies`。`configs/_vendor/` 是从 XTouchCompactDev 原样复制的清单校验器（MIT，来源见其中的 `UPSTREAM.json`），不需要 FreeCM 检出，Swift 目标不使用它。无界面校验：`python3 -B configs/validate_repo_commands.py`。
+`configs/source_root_workflow.py` 提供插件的初始化与更新入口（`--initrepo`、`--update`，都执行同一个配置），`--initlock` 报告两份锁文件，`--cleanbuild [--dry-run]` 只删除 `build/configured.json`、`build/swiftpm` 和 `build/app`，保留 `build/dependencies`。`configs/_vendor/` 是来自 XTouchCompactDev 的清单校验器（MIT，来源见其中的 `UPSTREAM.json`），不需要 FreeCM 检出，Swift 目标不使用它。无界面校验：`python3 -B configs/validate_repo_commands.py`。
 
 ## 离线适配器
 

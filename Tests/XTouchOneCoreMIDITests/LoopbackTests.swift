@@ -35,15 +35,16 @@ func ownedVirtualEndpointsCarryMessagesBothWays() async throws {
 
     let arrived = Collector()
     var destination = MIDIEndpointRef()
-    #expect(MIDIDestinationCreateWithProtocol(client, "\(tag)-out" as CFString, ._1_0, &destination) { list, _ in
-        var reader = XTouchOneUniversalPackets.Reader()
-        for packet in list.unsafeSequence() {
-            let words = withUnsafeBytes(of: packet.pointee.words) {
-                Array($0.bindMemory(to: UInt32.self).prefix(Int(packet.pointee.wordCount)))
+    #expect(
+        MIDIDestinationCreateWithProtocol(client, "\(tag)-out" as CFString, ._1_0, &destination) { list, _ in
+            var reader = XTouchOneUniversalPackets.Reader()
+            for packet in list.unsafeSequence() {
+                let words = withUnsafeBytes(of: packet.pointee.words) {
+                    Array($0.bindMemory(to: UInt32.self).prefix(Int(packet.pointee.wordCount)))
+                }
+                for message in reader.messages(from: words) { arrived.add(message) }
             }
-            for message in reader.messages(from: words) { arrived.add(message) }
-        }
-    } == noErr)
+        } == noErr)
     var source = MIDIEndpointRef()
     #expect(MIDISourceCreateWithProtocol(client, "\(tag)-in" as CFString, ._1_0, &source) == noErr)
 
@@ -60,9 +61,10 @@ func ownedVirtualEndpointsCarryMessagesBothWays() async throws {
     let destinationID = uniqueID(destination)
     try checkStatus(MIDIEndpointDispose(destination))
     var replacement = MIDIEndpointRef()
-    try checkStatus(MIDIDestinationCreateWithProtocol(client, "\(tag)-replacement" as CFString, ._1_0, &replacement) { _, _ in
-        arrived.add([])
-    })
+    try checkStatus(
+        MIDIDestinationCreateWithProtocol(client, "\(tag)-replacement" as CFString, ._1_0, &replacement) { _, _ in
+            arrived.add([])
+        })
     try checkStatus(MIDIObjectSetIntegerProperty(replacement, kMIDIPropertyUniqueID, destinationID))
     #expect(!output.isCurrent)
     #expect(throws: XTouchOneCoreMIDIError.endpointNotFound(destinationID)) { try output.write([0x90, 3, 0]) }
@@ -71,7 +73,9 @@ func ownedVirtualEndpointsCarryMessagesBothWays() async throws {
     #expect(try await arrived.wait(for: 3) == [[0x90, 3, 127], lcd, []])
 
     let received = Collector()
-    let input = try XTouchOneMIDIInput(sourceUniqueID: uniqueID(source), clientName: "\(tag)-reader") { received.add($0) }
+    let input = try XTouchOneMIDIInput(sourceUniqueID: uniqueID(source), clientName: "\(tag)-reader") {
+        received.add($0)
+    }
     for message: [UInt8] in [[0xB0, 70, 64], [0x90, 110, 127]] {
         let words = try #require(XTouchOneUniversalPackets.words(for: message))
         var list = MIDIEventList()
@@ -122,7 +126,9 @@ func monitorFollowsReplacementOfAnInitiallyMissingVirtualSource() async throws {
 
     func wait(for count: Int) async throws {
         for _ in 0..<200 where events.count < count { try await Task.sleep(for: .milliseconds(10)) }
-        try #require(events.count == count, "events: \(events), connection error: \(String(describing: monitor.connectionError))")
+        try #require(
+            events.count == count, "events: \(events), connection error: \(String(describing: monitor.connectionError))"
+        )
     }
 
     let first = try makeSource("first")

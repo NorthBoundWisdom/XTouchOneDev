@@ -77,7 +77,10 @@ struct SurfacePanelView: View {
         .frame(width: Self.naturalSize.width, height: Self.naturalSize.height, alignment: .topLeading)
         .background {
             RoundedRectangle(cornerRadius: 20)
-                .fill(LinearGradient(colors: [Theme.chassisTop, Theme.chassisBottom], startPoint: .top, endPoint: .bottom))
+                .fill(
+                    LinearGradient(
+                        colors: [Theme.chassisTop, Theme.chassisBottom], startPoint: .top, endPoint: .bottom)
+                )
                 .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
         }
         .overlay { RoundedRectangle(cornerRadius: 20).stroke(Theme.stroke) }
@@ -96,8 +99,10 @@ struct SurfacePanelView: View {
         }
     }
 
-    static let transportSymbols = ["REW": "backward.fill", "FWD": "forward.fill", "STOP": "stop.fill",
-                                   "PLAY": "play.fill", "RECORD": "circle.fill"]
+    static let transportSymbols = [
+        "REW": "backward.fill", "FWD": "forward.fill", "STOP": "stop.fill",
+        "PLAY": "play.fill", "RECORD": "circle.fill",
+    ]
 }
 
 private func selectionStroke(_ selected: Bool, radius: CGFloat = 5) -> some View {
@@ -132,17 +137,19 @@ private struct KeyBehavior: ViewModifier {
         let light = model.console.shown.buttonLEDs[key.address] ?? .off
         content
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard !pressing else { return }
-                    pressing = true
-                    model.selection = .key(key.address)
-                    model.act(.button(key.address, pressed: true))
-                }
-                .onEnded { _ in
-                    pressing = false
-                    model.act(.button(key.address, pressed: false))
-                })
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        guard !pressing else { return }
+                        pressing = true
+                        model.selection = .key(key.address)
+                        model.act(.button(key.address, pressed: true))
+                    }
+                    .onEnded { _ in
+                        pressing = false
+                        model.act(.button(key.address, pressed: false))
+                    }
+            )
             .contextMenu {
                 ForEach([("熄灭", XTouchOneButtonLED.off), ("点亮", .on), ("闪烁", .flash)], id: \.0) { name, state in
                     Button(name) { model.show(.buttonLED(key.button, state)) }
@@ -175,8 +182,14 @@ struct KeyCell: View {
         let label = model.controlLabel(key.button.elementID)
         VStack(spacing: 3) {
             RoundedRectangle(cornerRadius: 6)
-                .fill(lit ? AnyShapeStyle(RadialGradient(colors: [.white, color], center: .center, startRadius: 1, endRadius: 22))
-                    : AnyShapeStyle(LinearGradient(colors: [Color(white: 0.62), Color(white: 0.42)], startPoint: .top, endPoint: .bottom)))
+                .fill(
+                    lit
+                        ? AnyShapeStyle(
+                            RadialGradient(colors: [.white, color], center: .center, startRadius: 1, endRadius: 22))
+                        : AnyShapeStyle(
+                            LinearGradient(
+                                colors: [Color(white: 0.62), Color(white: 0.42)], startPoint: .top, endPoint: .bottom))
+                )
                 .shadow(color: lit ? color.opacity(0.85) : .clear, radius: 7)
                 .overlay { selectionStroke(model.selection == .key(key.address), radius: 6) }
                 .overlay(alignment: .bottomLeading) {
@@ -192,8 +205,10 @@ struct KeyCell: View {
                 .brightness(down ? -0.2 : 0)
                 .scaleEffect(down ? 0.94 : 1)
             if showsLegend {
-                Text(label?.name ?? legend ?? key.label).font(.system(size: 7, weight: .semibold)).foregroundStyle(Color(white: 0.85))
-                    .lineLimit(1).frame(width: size.width + 12)
+                Text(label?.name ?? legend ?? key.label).font(.system(size: 7, weight: .semibold)).foregroundStyle(
+                    Color(white: 0.85)
+                )
+                .lineLimit(1).frame(width: size.width + 12)
             }
         }
         .modifier(KeyBehavior(model: model, key: key, pressing: $pressing))
@@ -264,7 +279,9 @@ struct NavigationCluster: View {
     var body: some View {
         let keys = Dictionary(uniqueKeysWithValues: XTouchOnePanelLayout.keys(in: .navigation).map { ($0.label, $0) })
         let size = CGSize(width: 34, height: 34)
-        let arrow = { (name: String) in Image(systemName: name).font(.system(size: 7)).foregroundStyle(Color(white: 0.8)) }
+        let arrow = { (name: String) in
+            Image(systemName: name).font(.system(size: 7)).foregroundStyle(Color(white: 0.8))
+        }
         VStack(spacing: 4) {
             arrow("arrowtriangle.up.fill")
             KeyCell(model: model, key: keys["UP"]!, size: size, showsLegend: false)
@@ -335,17 +352,19 @@ struct SegmentDigit: View {
         Canvas { context, size in
             let w = size.width * 0.78, h = size.height, t = max(2.5, w * 0.16), half = h / 2
             let bars: [CGRect] = [
-                CGRect(x: t, y: 0, width: w - 2 * t, height: t),                      // a
-                CGRect(x: w - t, y: t, width: t, height: half - t * 1.5),              // b
-                CGRect(x: w - t, y: half + t * 0.5, width: t, height: half - t * 1.5), // c
-                CGRect(x: t, y: h - t, width: w - 2 * t, height: t),                  // d
-                CGRect(x: 0, y: half + t * 0.5, width: t, height: half - t * 1.5),     // e
-                CGRect(x: 0, y: t, width: t, height: half - t * 1.5),                  // f
-                CGRect(x: t, y: half - t / 2, width: w - 2 * t, height: t),           // g
+                CGRect(x: t, y: 0, width: w - 2 * t, height: t),  // a
+                CGRect(x: w - t, y: t, width: t, height: half - t * 1.5),  // b
+                CGRect(x: w - t, y: half + t * 0.5, width: t, height: half - t * 1.5),  // c
+                CGRect(x: t, y: h - t, width: w - 2 * t, height: t),  // d
+                CGRect(x: 0, y: half + t * 0.5, width: t, height: half - t * 1.5),  // e
+                CGRect(x: 0, y: t, width: t, height: half - t * 1.5),  // f
+                CGRect(x: t, y: half - t / 2, width: w - 2 * t, height: t),  // g
             ]
             for (bit, bar) in bars.enumerated() {
                 let on = mask >> UInt8(bit) & 1 == 1
-                context.fill(Path(roundedRect: bar, cornerRadius: t / 2), with: .color(on ? Theme.ring : Theme.ring.opacity(0.07)))
+                context.fill(
+                    Path(roundedRect: bar, cornerRadius: t / 2),
+                    with: .color(on ? Theme.ring : Theme.ring.opacity(0.07)))
             }
             let point = CGRect(x: size.width - t, y: h - t, width: t, height: t)
             context.fill(Path(ellipseIn: point), with: .color(dot ? Theme.ring : Theme.ring.opacity(0.07)))
@@ -396,8 +415,10 @@ struct MeterView: View {
             VStack(spacing: 5) {
                 ForEach((0..<8).reversed(), id: \.self) { index in
                     let color: Color = index == 7 ? .red : index >= 5 ? Theme.ring : .green
-                    RoundedRectangle(cornerRadius: 1.5).fill(index < lit ? color : Theme.ledOff).frame(width: 5, height: 11)
-                        .shadow(color: index < lit ? color.opacity(0.9) : .clear, radius: 3)
+                    RoundedRectangle(cornerRadius: 1.5).fill(index < lit ? color : Theme.ledOff).frame(
+                        width: 5, height: 11
+                    )
+                    .shadow(color: index < lit ? color.opacity(0.9) : .clear, radius: 3)
                 }
             }
             .padding(.horizontal, 4).padding(.vertical, 5)
@@ -432,13 +453,19 @@ struct EncoderCell: View {
                     .rotationEffect(.degrees(-135 + 270 * Double(index) / 12))
             }
             Circle().fill(Color(white: 0.04)).frame(width: 58, height: 58)
-            Circle().fill(AngularGradient(colors: [Color(white: 0.3), Color(white: 0.1), Color(white: 0.3), Color(white: 0.1), Color(white: 0.3)], center: .center))
-                .frame(width: 48, height: 48)
-                .scaleEffect(down ? 0.93 : 1)
+            Circle().fill(
+                AngularGradient(
+                    colors: [
+                        Color(white: 0.3), Color(white: 0.1), Color(white: 0.3), Color(white: 0.1), Color(white: 0.3),
+                    ], center: .center)
+            )
+            .frame(width: 48, height: 48)
+            .scaleEffect(down ? 0.93 : 1)
             Capsule().fill(Color(white: 0.9)).frame(width: 2.5, height: 12).offset(y: -15)
                 .rotationEffect(.degrees(Double(model.console.encoderTicks) * 12))
             if model.showAddresses, let push {
-                Text("\(push.address)").font(.system(size: 7.5, weight: .semibold, design: .monospaced)).foregroundStyle(Color(white: 0.6))
+                Text("\(push.address)").font(.system(size: 7.5, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Color(white: 0.6))
             }
             Text(ring.map { String($0) } ?? "—").font(.system(size: 9, weight: .medium, design: .monospaced))
                 .foregroundStyle(Theme.value)
@@ -446,26 +473,31 @@ struct EncoderCell: View {
         }
         .overlay { selectionStroke(model.selection == .encoder, radius: 14) }
         .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { drag in
-                model.selection = .encoder
-                let target = Int((-drag.translation.height / 9).rounded(.towardZero))
-                if target != 0, pushing, let push { pushing = false; model.act(.button(push.address, pressed: false)) }
-                if target == 0, detents == 0, !pushing, abs(drag.translation.height) < 2, let push {
-                    pushing = true
-                    model.act(.button(push.address, pressed: true))
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { drag in
+                    model.selection = .encoder
+                    let target = Int((-drag.translation.height / 9).rounded(.towardZero))
+                    if target != 0, pushing, let push {
+                        pushing = false
+                        model.act(.button(push.address, pressed: false))
+                    }
+                    if target == 0, detents == 0, !pushing, abs(drag.translation.height) < 2, let push {
+                        pushing = true
+                        model.act(.button(push.address, pressed: true))
+                    }
+                    while detents != target {
+                        let clockwise = target > detents
+                        detents += clockwise ? 1 : -1
+                        model.act(.encoder(clockwise: clockwise))
+                    }
                 }
-                while detents != target {
-                    let clockwise = target > detents
-                    detents += clockwise ? 1 : -1
-                    model.act(.encoder(clockwise: clockwise))
+                .onEnded { _ in
+                    if pushing, let push { model.act(.button(push.address, pressed: false)) }
+                    pushing = false
+                    detents = 0
                 }
-            }
-            .onEnded { _ in
-                if pushing, let push { model.act(.button(push.address, pressed: false)) }
-                pushing = false
-                detents = 0
-            })
+        )
         .help("上下拖动转动编码器，原地点按是按压")
         .accessibilityIdentifier("encoder")
         .modifier(ControlMark(model: model, id: "encoder.turn"))
@@ -485,33 +517,48 @@ struct JogCell: View {
                 ZStack {
                     Circle().fill(Color(white: 0.05))
                     Circle().stroke(Color(white: 0.16), lineWidth: 10).padding(5)
-                    Circle().stroke(Color.white, lineWidth: 5).padding(22).shadow(color: .white.opacity(0.75), radius: 7)
-                    Circle().fill(RadialGradient(colors: [Color(white: 0.17), Color(white: 0.05)], center: .center, startRadius: 4, endRadius: 90))
-                        .padding(28)
-                    Circle().fill(RadialGradient(colors: [Color(white: 0.02), Color(white: 0.2)], center: .center, startRadius: 4, endRadius: 22))
-                        .frame(width: 40, height: 40).offset(y: -44)
-                        .rotationEffect(.degrees(Double(model.console.jogTicks) * 12))
+                    Circle().stroke(Color.white, lineWidth: 5).padding(22).shadow(
+                        color: .white.opacity(0.75), radius: 7)
+                    Circle().fill(
+                        RadialGradient(
+                            colors: [Color(white: 0.17), Color(white: 0.05)], center: .center, startRadius: 4,
+                            endRadius: 90)
+                    )
+                    .padding(28)
+                    Circle().fill(
+                        RadialGradient(
+                            colors: [Color(white: 0.02), Color(white: 0.2)], center: .center, startRadius: 4,
+                            endRadius: 22)
+                    )
+                    .frame(width: 40, height: 40).offset(y: -44)
+                    .rotationEffect(.degrees(Double(model.console.jogTicks) * 12))
                 }
                 .contentShape(Circle())
-                .gesture(DragGesture(minimumDistance: 2)
-                    .onChanged { drag in
-                        model.selection = .jog
-                        let angle = atan2(drag.location.y - center.y, drag.location.x - center.x) * 180 / .pi
-                        defer { lastAngle = angle }
-                        guard let lastAngle else { return }
-                        var delta = angle - lastAngle
-                        if delta > 180 { delta -= 360 } else if delta < -180 { delta += 360 }
-                        carried += delta
-                        while abs(carried) >= 12 {
-                            model.act(.jog(clockwise: carried > 0))
-                            carried += carried > 0 ? -12 : 12
+                .gesture(
+                    DragGesture(minimumDistance: 2)
+                        .onChanged { drag in
+                            model.selection = .jog
+                            let angle = atan2(drag.location.y - center.y, drag.location.x - center.x) * 180 / .pi
+                            defer { lastAngle = angle }
+                            guard let lastAngle else { return }
+                            var delta = angle - lastAngle
+                            if delta > 180 { delta -= 360 } else if delta < -180 { delta += 360 }
+                            carried += delta
+                            while abs(carried) >= 12 {
+                                model.act(.jog(clockwise: carried > 0))
+                                carried += carried > 0 ? -12 : 12
+                            }
                         }
-                    }
-                    .onEnded { _ in lastAngle = nil; carried = 0 })
+                        .onEnded { _ in
+                            lastAngle = nil
+                            carried = 0
+                        }
+                )
                 .onTapGesture { model.selection = .jog }
             }
             .aspectRatio(1, contentMode: .fit)
-            Text("\(model.console.jogTicks)").font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(Theme.value)
+            Text("\(model.console.jogTicks)").font(.system(size: 9, weight: .medium, design: .monospaced))
+                .foregroundStyle(Theme.value)
         }
         .overlay { if model.selection == .jog { selectionStroke(true, radius: 8).padding(-2) } }
         .help("绕圆心拖动转动拨轮")
@@ -548,30 +595,32 @@ struct FaderCell: View {
                         .offset(y: offset(for: target))
                         .accessibilityElement(children: .ignore)
                         .accessibilityIdentifier("fader.ghost")
-                        .accessibilityLabel(model.console.sentFaderTarget == target ? "已发送目标 \(target)" : "召回目标 \(target)")
+                        .accessibilityLabel(
+                            model.console.sentFaderTarget == target ? "已发送目标 \(target)" : "召回目标 \(target)")
                 }
             }
             .frame(width: 92, height: travel + cap)
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { drag in
-                    if !dragging {
-                        dragging = true
-                        model.selection = .fader
-                        if model.link == .mock { model.act(.touch(true)) }
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        if !dragging {
+                            dragging = true
+                            model.selection = .fader
+                            if model.link == .mock { model.act(.touch(true)) }
+                        }
+                        let fraction = 1 - (drag.location.y - cap / 2) / travel
+                        let value = UInt8(max(0, min(127, (fraction * 127).rounded())))
+                        if model.link == .mock {
+                            if value != model.console.faderPosition { model.act(.fader(value)) }
+                        } else if abs(drag.translation.height) >= 2 {
+                            model.recallTarget = Double(value)
+                        }
                     }
-                    let fraction = 1 - (drag.location.y - cap / 2) / travel
-                    let value = UInt8(max(0, min(127, (fraction * 127).rounded())))
-                    if model.link == .mock {
-                        if value != model.console.faderPosition { model.act(.fader(value)) }
-                    } else if abs(drag.translation.height) >= 2 {
-                        model.recallTarget = Double(value)
-                    }
-                }
-                .onEnded { _ in
-                    if model.link == .mock { model.act(.touch(false)) }
-                    dragging = false
-                })
+                    .onEnded { _ in
+                        if model.link == .mock { model.act(.touch(false)) }
+                        dragging = false
+                    })
             HStack(spacing: 4) {
                 Image(systemName: "hand.raised.fill").font(.system(size: 8)).foregroundStyle(Theme.touch)
                     .opacity(touched ? 1 : 0)
@@ -596,17 +645,23 @@ struct FaderCell: View {
             for (index, mark) in Self.marks.enumerated() {
                 let y = top + travel * mark.1
                 for side: CGFloat in [-1, 1] {
-                    context.fill(Path(CGRect(x: middle + side * 8 - (side < 0 ? 16 : 0), y: y - 0.5, width: 16, height: 1)), with: ink)
+                    context.fill(
+                        Path(CGRect(x: middle + side * 8 - (side < 0 ? 16 : 0), y: y - 0.5, width: 16, height: 1)),
+                        with: ink)
                 }
-                context.draw(Text(mark.0).font(.system(size: 7.5, weight: .medium)).foregroundColor(Color(white: 0.82)),
-                             at: CGPoint(x: middle - 33, y: y), anchor: .center)
+                context.draw(
+                    Text(mark.0).font(.system(size: 7.5, weight: .medium)).foregroundColor(Color(white: 0.82)),
+                    at: CGPoint(x: middle - 33, y: y), anchor: .center)
                 guard index + 1 < Self.marks.count else { continue }
                 let next = top + travel * Self.marks[index + 1].1
                 for step in 1..<4 {
                     let minor = y + (next - y) * CGFloat(step) / 4
                     for side: CGFloat in [-1, 1] {
-                        context.fill(Path(CGRect(x: middle + side * 8 - (side < 0 ? 9 : 0), y: minor - 0.25, width: 9, height: 0.5)),
-                                     with: .color(Color(white: 0.55)))
+                        context.fill(
+                            Path(
+                                CGRect(
+                                    x: middle + side * 8 - (side < 0 ? 9 : 0), y: minor - 0.25, width: 9, height: 0.5)),
+                            with: .color(Color(white: 0.55)))
                     }
                 }
             }
@@ -617,16 +672,24 @@ struct FaderCell: View {
     /// A metallic cap with a centre line; dashed and hollow while the position is unknown.
     private func capView(known: Bool, touched: Bool) -> some View {
         RoundedRectangle(cornerRadius: 4)
-            .fill(known ? AnyShapeStyle(LinearGradient(stops: [
-                .init(color: Color(white: 0.95), location: 0), .init(color: Color(white: 0.6), location: 0.3),
-                .init(color: Color(white: 0.92), location: 0.5), .init(color: Color(white: 0.5), location: 0.75),
-                .init(color: Color(white: 0.8), location: 1),
-            ], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear))
+            .fill(
+                known
+                    ? AnyShapeStyle(
+                        LinearGradient(
+                            stops: [
+                                .init(color: Color(white: 0.95), location: 0),
+                                .init(color: Color(white: 0.6), location: 0.3),
+                                .init(color: Color(white: 0.92), location: 0.5),
+                                .init(color: Color(white: 0.5), location: 0.75),
+                                .init(color: Color(white: 0.8), location: 1),
+                            ], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear)
+            )
             .overlay { Rectangle().fill(Color.black.opacity(known ? 0.55 : 0)).frame(height: 1.5) }
             .overlay {
                 RoundedRectangle(cornerRadius: 4)
-                    .stroke(touched ? Theme.touch : Color(white: known ? 0.25 : 0.7),
-                            style: StrokeStyle(lineWidth: touched ? 2.5 : 1, dash: known ? [] : [4, 3]))
+                    .stroke(
+                        touched ? Theme.touch : Color(white: known ? 0.25 : 0.7),
+                        style: StrokeStyle(lineWidth: touched ? 2.5 : 1, dash: known ? [] : [4, 3]))
             }
             .shadow(color: .black.opacity(known ? 0.6 : 0), radius: 3, y: 2)
             .frame(width: 30, height: cap)

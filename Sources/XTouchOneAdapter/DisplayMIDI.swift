@@ -36,7 +36,8 @@ extension XTouchOneMIDIProfile {
         if bytes.first == 0xF0 {
             let header: [UInt8] = [0xF0, 0x00, 0x20, 0x32, 0x41]
             guard bytes.count > 7, Array(bytes.prefix(5)) == header, bytes.last == 0xF7,
-                  bytes.dropFirst().dropLast().allSatisfy({ $0 < 0x80 }) else { return false }
+                bytes.dropFirst().dropLast().allSatisfy({ $0 < 0x80 })
+            else { return false }
             return (bytes[5] == 0x4C && bytes.count == 23) || (bytes[5] == 0x37 && bytes.count == 21)
         }
         guard bytes.count == 3, bytes[0] & 0x0F == channelNibble, bytes[1] < 0x80, bytes[2] < 0x80 else { return false }
@@ -60,7 +61,8 @@ extension XTouchOneMIDIProfile {
             return [0xF0, 0x00, 0x20, 0x32, 0x41, 0x4C, 0x00, flags] + lines + [0xF7]
         case .segmentDisplay(let segments, let dotsLow, let dotsHigh):
             guard segments.count == 12, segments.allSatisfy({ $0 < 0x80 }),
-                  dotsLow < 0x80, dotsHigh < 0x20 else { throw XTouchOneMIDIError.invalidSegmentDisplay }
+                dotsLow < 0x80, dotsHigh < 0x20
+            else { throw XTouchOneMIDIError.invalidSegmentDisplay }
             return [0xF0, 0x00, 0x20, 0x32, 0x41, 0x37] + segments + [dotsLow, dotsHigh, 0xF7]
         }
     }

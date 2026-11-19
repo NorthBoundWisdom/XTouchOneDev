@@ -78,39 +78,56 @@ public struct XTouchOneMIDIProfile: Equatable, Sendable {
     /// The subset implemented by the offline adapter: inputs, display effects and the fader's motor target.
     public static func capabilities() throws -> DeviceCapabilities {
         let modes = try XTouchOneMIDIMode.allCases.map { mode in
-            let buttonInputs = [InputCapability(kind: .press, valueKind: .flag),
-                                InputCapability(kind: .release, valueKind: .flag)]
+            let buttonInputs = [
+                InputCapability(kind: .press, valueKind: .flag),
+                InputCapability(kind: .release, valueKind: .flag),
+            ]
             let buttons = try XTouchOneButton.addresses.map { address in
                 try displayElement(id: "button.\(address)", kind: "button-led", value: .text, inputs: buttonInputs)
             }
-            let fader = try ElementCapability(elementID: Element.fader, inputs: [
-                InputCapability(kind: .absolute, valueKind: .number),
-                InputCapability(kind: .contactBegan, valueKind: .flag),
-                InputCapability(kind: .contactEnded, valueKind: .flag),
-            ], displays: [], effects: [EffectCapability(kind: "motor-target", classification: .mechanism,
-                                                        sideEffects: [])])
-            let jog = try ElementCapability(elementID: Element.jog, inputs: [
-                InputCapability(kind: .relative, valueKind: .number),
-            ], displays: [], effects: [])
-            let foot = try ElementCapability(elementID: Element.footSwitch, inputs: buttonInputs,
-                                             displays: [], effects: [])
-            let encoder = try displayElement(id: Element.encoder, kind: "encoder-ring", value: .number, inputs: [
-                InputCapability(kind: mode.encoderKind, valueKind: .number),
-            ])
+            let fader = try ElementCapability(
+                elementID: Element.fader,
+                inputs: [
+                    InputCapability(kind: .absolute, valueKind: .number),
+                    InputCapability(kind: .contactBegan, valueKind: .flag),
+                    InputCapability(kind: .contactEnded, valueKind: .flag),
+                ], displays: [],
+                effects: [
+                    EffectCapability(
+                        kind: "motor-target", classification: .mechanism,
+                        sideEffects: [])
+                ])
+            let jog = try ElementCapability(
+                elementID: Element.jog,
+                inputs: [
+                    InputCapability(kind: .relative, valueKind: .number)
+                ], displays: [], effects: [])
+            let foot = try ElementCapability(
+                elementID: Element.footSwitch, inputs: buttonInputs,
+                displays: [], effects: [])
+            let encoder = try displayElement(
+                id: Element.encoder, kind: "encoder-ring", value: .number,
+                inputs: [
+                    InputCapability(kind: mode.encoderKind, valueKind: .number)
+                ])
             let displays = try [
                 displayElement(id: Element.meter, kind: "meter", value: .number),
                 displayElement(id: Element.lcd, kind: "lcd", value: .text),
                 displayElement(id: Element.segments, kind: "segment-display", value: .none),
             ]
-            return try ProtocolModeCapability(id: mode.rawValue, elements: buttons + [fader, jog, foot, encoder] + displays)
+            return try ProtocolModeCapability(
+                id: mode.rawValue, elements: buttons + [fader, jog, foot, encoder] + displays)
         }
         return try DeviceCapabilities(profileID: "xtouch-one", modes: modes)
     }
 
-    private static func displayElement(id: String, kind: String, value: DeviceValueKind,
-                                       inputs: [InputCapability] = []) throws -> ElementCapability {
-        try ElementCapability(elementID: id, inputs: inputs,
-                              displays: [DisplayCapability(kind: kind, valueKind: value)],
-                              effects: [EffectCapability(kind: kind, classification: .display, sideEffects: [])])
+    private static func displayElement(
+        id: String, kind: String, value: DeviceValueKind,
+        inputs: [InputCapability] = []
+    ) throws -> ElementCapability {
+        try ElementCapability(
+            elementID: id, inputs: inputs,
+            displays: [DisplayCapability(kind: kind, valueKind: value)],
+            effects: [EffectCapability(kind: kind, classification: .display, sideEffects: [])])
     }
 }

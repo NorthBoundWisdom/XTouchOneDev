@@ -9,25 +9,25 @@ import XTouchOneCapture
 import XTouchOneCoreMIDI
 
 let usage = """
-usage:
-  xtouch-one-monitor list [--json]
-  xtouch-one-monitor probe  --input <unique-id> [--seconds <n>]
-  xtouch-one-monitor record --input <unique-id> --mode <Midi|MidiRel|CChg|CChgRel> --channel <1-16>
-                            --source <hardware|simulation> --out <capture.jsonl>
-                            [--seconds <n>] [--firmware <text>] [--note <text>]
-  xtouch-one-monitor show   --mode <mode> --channel <1-16> --source <hardware|simulation>
-                            [--input <unique-id> --output <unique-id>] [--write]
-                            led <0-34> <off|flash|on> | ring <0-127> | meter <0-127>
-                            lcd <upper> <lower> [color] [--invert-upper] [--invert-lower]
-                            segments <24 hex digits> [<dots-low-hex> <dots-high-hex>]
-  xtouch-one-monitor session --source simulation --mode <mode> --channel <1-16>
-  xtouch-one-monitor session --source hardware   --mode <mode> --channel <1-16>
-                             --input <unique-id> [--output <unique-id> --write]
+    usage:
+      xtouch-one-monitor list [--json]
+      xtouch-one-monitor probe  --input <unique-id> [--seconds <n>]
+      xtouch-one-monitor record --input <unique-id> --mode <Midi|MidiRel|CChg|CChgRel> --channel <1-16>
+                                --source <hardware|simulation> --out <capture.jsonl>
+                                [--seconds <n>] [--firmware <text>] [--note <text>]
+      xtouch-one-monitor show   --mode <mode> --channel <1-16> --source <hardware|simulation>
+                                [--input <unique-id> --output <unique-id>] [--write]
+                                led <0-34> <off|flash|on> | ring <0-127> | meter <0-127>
+                                lcd <upper> <lower> [color] [--invert-upper] [--invert-lower]
+                                segments <24 hex digits> [<dots-low-hex> <dots-high-hex>]
+      xtouch-one-monitor session --source simulation --mode <mode> --channel <1-16>
+      xtouch-one-monitor session --source hardware   --mode <mode> --channel <1-16>
+                                 --input <unique-id> [--output <unique-id> --write]
 
-list, probe and record never send. probe observes for 10 seconds by default.
-show requires both endpoints with --write and sends one display message.
-session accepts newline-delimited JSON on standard input and responds on standard output.
-"""
+    list, probe and record never send. probe observes for 10 seconds by default.
+    show requires both endpoints with --write and sends one display message.
+    session accepts newline-delimited JSON on standard input and responds on standard output.
+    """
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -35,7 +35,9 @@ func fail(_ message: String) -> Never {
 }
 
 /// Splits `--name value` options and bare flags from positional words.
-func parse(_ arguments: [String], options allowed: Set<String>, flags: Set<String> = []) -> (options: [String: String], flags: Set<String>, rest: [String]) {
+func parse(_ arguments: [String], options allowed: Set<String>, flags: Set<String> = []) -> (
+    options: [String: String], flags: Set<String>, rest: [String]
+) {
     var options: [String: String] = [:], seen: Set<String> = [], rest: [String] = []
     var index = 0
     while index < arguments.count {
@@ -64,8 +66,9 @@ struct Selection {
 
     init(_ options: [String: String]) {
         guard let mode = options["--mode"].flatMap(XTouchOneMIDIMode.init(rawValue:)),
-              let channel = options["--channel"].flatMap({ UInt8($0) }),
-              let profile = try? XTouchOneMIDIProfile(mode: mode, channel: channel) else {
+            let channel = options["--channel"].flatMap({ UInt8($0) }),
+            let profile = try? XTouchOneMIDIProfile(mode: mode, channel: channel)
+        else {
             fail("--mode and --channel must match what the device shows\n\(usage)")
         }
         guard let source = options["--source"].flatMap(DeviceSource.init(rawValue:)) else {
@@ -76,7 +79,9 @@ struct Selection {
     }
 }
 
-func endpoint(_ options: [String: String], _ name: String, _ direction: XTouchOneMIDIEndpoint.Direction) -> XTouchOneMIDIEndpoint {
+func endpoint(_ options: [String: String], _ name: String, _ direction: XTouchOneMIDIEndpoint.Direction)
+    -> XTouchOneMIDIEndpoint
+{
     let id = endpointID(options, name)
     guard let found = XTouchOneMIDIEndpoint.all(direction).first(where: { $0.uniqueID == id && !$0.isOffline }) else {
         fail("\(name) must be the unique id of an online \(direction.rawValue); see `xtouch-one-monitor list`")
@@ -104,7 +109,9 @@ func hex(_ bytes: [UInt8]) -> String {
 }
 
 func listJSON() throws {
-    let endpoints = ["sources": XTouchOneMIDIEndpoint.all(.source), "destinations": XTouchOneMIDIEndpoint.all(.destination)]
+    let endpoints = [
+        "sources": XTouchOneMIDIEndpoint.all(.source), "destinations": XTouchOneMIDIEndpoint.all(.destination),
+    ]
     print(try XTouchOneCapture.line(endpoints))
 }
 
@@ -112,9 +119,11 @@ func list() {
     for direction in [XTouchOneMIDIEndpoint.Direction.source, .destination] {
         print("\(direction.rawValue)s:")
         for item in XTouchOneMIDIEndpoint.all(direction) {
-            let details = [item.manufacturer, item.model].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
-            print("  \(item.uniqueID)  \(item.name)" + (details.isEmpty ? "" : "  (\(details))")
-                + (item.isVirtual ? "  virtual" : "") + (item.isOffline ? "  offline" : ""))
+            let details = [item.manufacturer, item.model].compactMap { $0 }.filter { !$0.isEmpty }.joined(
+                separator: " ")
+            print(
+                "  \(item.uniqueID)  \(item.name)" + (details.isEmpty ? "" : "  (\(details))")
+                    + (item.isVirtual ? "  virtual" : "") + (item.isOffline ? "  offline" : ""))
         }
     }
 }
@@ -139,8 +148,9 @@ final class Recorder {
     func receive(_ event: XTouchOneMIDISourceMonitor.Event, at: Double) throws {
         switch event {
         case .connected(let endpoint):
-            let route = try XTouchOneRoute(inputID: String(endpoint.uniqueID), outputID: "not-opened",
-                                           transportOrigin: endpoint.isVirtual ? .localVirtual : .physicalUSB)
+            let route = try XTouchOneRoute(
+                inputID: String(endpoint.uniqueID), outputID: "not-opened",
+                transportOrigin: endpoint.isVirtual ? .localVirtual : .physicalUSB)
             try session.attach(route)
             try append(.connected, at: at)
             print("connected: \(endpoint.name) [\(endpoint.uniqueID)], generation \(session.generation)")
@@ -159,8 +169,10 @@ final class Recorder {
 }
 
 @MainActor
-func runMonitor(inputID: Int32, seconds: Double?,
-                receive: @escaping (Double, XTouchOneMIDISourceMonitor.Event) throws -> Void) throws -> Double {
+func runMonitor(
+    inputID: Int32, seconds: Double?,
+    receive: @escaping (Double, XTouchOneMIDISourceMonitor.Event) throws -> Void
+) throws -> Double {
     let start = ProcessInfo.processInfo.systemUptime
     let deadline = seconds.map { start + $0 } ?? .infinity
     signal(SIGINT, SIG_IGN)
@@ -213,13 +225,19 @@ func probe(_ arguments: [String]) throws {
         }
     }
     if let connectedAt { listening += elapsed - connectedAt }
-    print("observed: \(connections) connections, \(inputCount) input messages, \(String(format: "%.3f", listening)) s connected")
+    print(
+        "observed: \(connections) connections, \(inputCount) input messages, \(String(format: "%.3f", listening)) s connected"
+    )
 }
 
 @MainActor
 func record(_ arguments: [String]) throws {
-    let (options, _, rest) = parse(arguments, options: ["--input", "--mode", "--channel", "--source", "--out", "--seconds",
-                                                        "--firmware", "--note"])
+    let (options, _, rest) = parse(
+        arguments,
+        options: [
+            "--input", "--mode", "--channel", "--source", "--out", "--seconds",
+            "--firmware", "--note",
+        ])
     guard rest.isEmpty, let path = options["--out"] else { fail(usage) }
     let selection = Selection(options)
     let inputID = endpointID(options, "--input")
@@ -232,9 +250,10 @@ func record(_ arguments: [String]) throws {
     }
     let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
 
-    let header = XTouchOneCaptureHeader(mode: selection.profile.mode, channel: selection.profile.channel,
-                                        source: selection.source.rawValue, inputID: String(inputID),
-                                        inputName: input?.name, firmware: options["--firmware"], note: options["--note"])
+    let header = XTouchOneCaptureHeader(
+        mode: selection.profile.mode, channel: selection.profile.channel,
+        source: selection.source.rawValue, inputID: String(inputID),
+        inputName: input?.name, firmware: options["--firmware"], note: options["--note"])
     try file.write(contentsOf: Data((XTouchOneCapture.line(header) + "\n").utf8))
     let recorder = try Recorder(file: file, selection: selection)
     _ = try runMonitor(inputID: inputID, seconds: seconds) { at, event in try recorder.receive(event, at: at) }
@@ -252,32 +271,46 @@ final class Stop: @unchecked Sendable {
 }
 
 func display(_ words: [String], invertUpper: Bool, invertLower: Bool) throws -> XTouchOneDisplay {
-    guard words.first == "lcd" || (!invertUpper && !invertLower) else { throw ControlError.invalidArguments("inversion flags require lcd") }
+    guard words.first == "lcd" || (!invertUpper && !invertLower) else {
+        throw ControlError.invalidArguments("inversion flags require lcd")
+    }
     func value(_ index: Int) throws -> UInt8 {
-        guard index < words.count, let value = UInt8(words[index]), value < 128 else { throw ControlError.invalidArguments("invalid display arguments") }
+        guard index < words.count, let value = UInt8(words[index]), value < 128 else {
+            throw ControlError.invalidArguments("invalid display arguments")
+        }
         return value
     }
     switch words.first {
     case "led":
         let states: [String: XTouchOneButtonLED] = ["off": .off, "flash": .flash, "on": .on]
-        guard words.count == 3, let button = XTouchOneButton(rawValue: try value(1)), let state = states[words[2]] else { throw ControlError.invalidArguments("invalid display arguments") }
+        guard words.count == 3, let button = XTouchOneButton(rawValue: try value(1)), let state = states[words[2]]
+        else { throw ControlError.invalidArguments("invalid display arguments") }
         return .buttonLED(button, state)
     case "ring" where words.count == 2: return .encoderRing(try value(1))
     case "meter" where words.count == 2: return .meter(try value(1))
     case "lcd" where words.count == 3 || words.count == 4:
-        let colors: [String: XTouchOneLCDColor] = ["black": .black, "red": .red, "green": .green, "yellow": .yellow,
-                                                   "blue": .blue, "magenta": .magenta, "cyan": .cyan, "white": .white]
-        guard let color = colors[words.count == 4 ? words[3] : "white"] else { throw ControlError.invalidArguments("invalid display arguments") }
+        let colors: [String: XTouchOneLCDColor] = [
+            "black": .black, "red": .red, "green": .green, "yellow": .yellow,
+            "blue": .blue, "magenta": .magenta, "cyan": .cyan, "white": .white,
+        ]
+        guard let color = colors[words.count == 4 ? words[3] : "white"] else {
+            throw ControlError.invalidArguments("invalid display arguments")
+        }
         return .lcd(upper: words[1], lower: words[2], color: color, invertUpper: invertUpper, invertLower: invertLower)
     case "segments" where words.count == 2 || words.count == 4:
         let digits = Array(words[1].utf8)
-        guard digits.count == 24 else { throw ControlError.invalidArguments("segments requires exactly 12 hexadecimal segment masks") }
+        guard digits.count == 24 else {
+            throw ControlError.invalidArguments("segments requires exactly 12 hexadecimal segment masks")
+        }
         func mask(_ digits: ArraySlice<UInt8>, maximum: UInt8) throws -> UInt8 {
             guard digits.count == 2, digits.first != UInt8(ascii: "+"), digits.first != UInt8(ascii: "-"),
-                  let value = UInt8(String(decoding: digits, as: UTF8.self), radix: 16), value <= maximum else { throw ControlError.invalidArguments("invalid display arguments") }
+                let value = UInt8(String(decoding: digits, as: UTF8.self), radix: 16), value <= maximum
+            else { throw ControlError.invalidArguments("invalid display arguments") }
             return value
         }
-        let segments = try stride(from: 0, to: digits.count, by: 2).map { try mask(digits[$0..<($0 + 2)], maximum: 0x7F) }
+        let segments = try stride(from: 0, to: digits.count, by: 2).map {
+            try mask(digits[$0..<($0 + 2)], maximum: 0x7F)
+        }
         let dotsLow = words.count == 4 ? try mask(Array(words[2].utf8)[...], maximum: 0x7F) : 0
         let dotsHigh = words.count == 4 ? try mask(Array(words[3].utf8)[...], maximum: 0x1F) : 0
         return .segmentDisplay(segments: segments, dotsLow: dotsLow, dotsHigh: dotsHigh)
@@ -286,10 +319,12 @@ func display(_ words: [String], invertUpper: Bool, invertLower: Bool) throws -> 
 }
 
 func show(_ arguments: [String]) throws {
-    let (options, flags, rest) = parse(arguments, options: ["--input", "--output", "--mode", "--channel", "--source"],
-                                      flags: ["--write", "--invert-upper", "--invert-lower"])
+    let (options, flags, rest) = parse(
+        arguments, options: ["--input", "--output", "--mode", "--channel", "--source"],
+        flags: ["--write", "--invert-upper", "--invert-lower"])
     let selection = Selection(options)
-    let request = try display(rest, invertUpper: flags.contains("--invert-upper"), invertLower: flags.contains("--invert-lower"))
+    let request = try display(
+        rest, invertUpper: flags.contains("--invert-upper"), invertLower: flags.contains("--invert-lower"))
     let inputID = options["--input"].map { _ in endpointID(options, "--input") }
     let outputID = options["--output"].map { _ in endpointID(options, "--output") }
     print("message: \(hex(try selection.profile.encodeDisplay(request))) for \(request.targetID)")
@@ -299,10 +334,13 @@ func show(_ arguments: [String]) throws {
     }
     guard inputID != nil, outputID != nil else { fail("--write requires --input and --output") }
     let input = endpoint(options, "--input", .source), output = endpoint(options, "--output", .destination)
-    var session = try XTouchOneSession(source: selection.source, profile: selection.profile, displayRate: .unlimited,
-                                       outputPolicy: .write)
-    try session.attach(XTouchOneRoute(inputID: String(input.uniqueID), outputID: String(output.uniqueID),
-                                      transportOrigin: output.isVirtual ? .localVirtual : .physicalUSB))
+    var session = try XTouchOneSession(
+        source: selection.source, profile: selection.profile, displayRate: .unlimited,
+        outputPolicy: .write)
+    try session.attach(
+        XTouchOneRoute(
+            inputID: String(input.uniqueID), outputID: String(output.uniqueID),
+            transportOrigin: output.isVirtual ? .localVirtual : .physicalUSB))
     session.grantDisplay(to: .local)
     guard case .send(let send) = try session.writeDisplay(request, origin: .local) else {
         fail("the session refused this display request")
@@ -310,13 +348,16 @@ func show(_ arguments: [String]) throws {
     guard session.preflight(send) == .permitted else { fail("refused by the final gate: \(session.preflight(send))") }
     let result: FeedbackAttemptResult
     do {
-        try XTouchOneMIDIOutput(destinationUniqueID: output.uniqueID, clientName: "xtouch-one-monitor").write(send.bytes)
+        try XTouchOneMIDIOutput(destinationUniqueID: output.uniqueID, clientName: "xtouch-one-monitor").write(
+            send.bytes)
         result = .accepted
     } catch {
         result = .rejected(reason: "\(error)")
     }
     let receipt = try session.complete(send, result: result, at: ProcessInfo.processInfo.systemUptime)
-    print("transport: \(receipt.fact.result) to \(output.name) [\(output.uniqueID)]. This is sent evidence, not what the device shows.")
+    print(
+        "transport: \(receipt.fact.result) to \(output.name) [\(output.uniqueID)]. This is sent evidence, not what the device shows."
+    )
     if !receipt.fact.successfulSend { exit(1) }
 }
 

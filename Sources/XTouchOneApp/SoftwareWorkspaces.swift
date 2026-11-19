@@ -37,8 +37,9 @@ struct ParametersWorkspace: View {
                         Spacer()
                         Button("运行") { model.editWorkspace(feedback: true) { try $0.runProgram(named: name) } }
                         Button("编辑") {
-                            macro = MacroDraft(originalName: name, name: name,
-                                               actions: model.workspace.configuration.programs[name] ?? [])
+                            macro = MacroDraft(
+                                originalName: name, name: name,
+                                actions: model.workspace.configuration.programs[name] ?? [])
                         }
                         Button("删除", role: .destructive) { macroRemoval = name }
                     }
@@ -60,17 +61,27 @@ struct ParametersWorkspace: View {
         }
         .sheet(item: $binding) { AssignmentEditor(model: model, draft: $0) }
         .sheet(item: $macro) { MacroEditor(model: model, draft: $0) }
-        .confirmationDialog("删除参数？", isPresented: Binding(get: { prepareRemoval != nil }, set: {
-            if !$0 { prepareRemoval = nil }
-        }), presenting: prepareRemoval) { id in
+        .confirmationDialog(
+            "删除参数？",
+            isPresented: Binding(
+                get: { prepareRemoval != nil },
+                set: {
+                    if !$0 { prepareRemoval = nil }
+                }), presenting: prepareRemoval
+        ) { id in
             Button("删除参数", role: .destructive) { removeParameter(id) }
             Button("取消", role: .cancel) {}
         } message: { _ in
             Text("有分配或宏在使用时，请先解除引用。")
         }
-        .confirmationDialog("删除宏？", isPresented: Binding(get: { macroRemoval != nil }, set: {
-            if !$0 { macroRemoval = nil }
-        }), presenting: macroRemoval) { name in
+        .confirmationDialog(
+            "删除宏？",
+            isPresented: Binding(
+                get: { macroRemoval != nil },
+                set: {
+                    if !$0 { macroRemoval = nil }
+                }), presenting: macroRemoval
+        ) { name in
             Button("删除宏", role: .destructive) {
                 model.editWorkspace { workspace in
                     var configuration = workspace.configuration
@@ -96,21 +107,36 @@ struct ParametersWorkspace: View {
                 Menu {
                     Button("编辑") { parameter = ParameterDraft(definition) }
                     Button("删除", role: .destructive) { prepareRemoval = definition.id }
-                } label: { Image(systemName: "ellipsis.circle") }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
                 .menuStyle(.borderlessButton).fixedSize()
             }
             if definition.kind == .toggle {
-                Toggle("值", isOn: Binding(get: { current == definition.maximum }, set: { active in
-                    model.editWorkspace(feedback: true) { try $0.set(definition.id, to: active ? definition.maximum : definition.minimum) }
-                }))
+                Toggle(
+                    "值",
+                    isOn: Binding(
+                        get: { current == definition.maximum },
+                        set: { active in
+                            model.editWorkspace(feedback: true) {
+                                try $0.set(definition.id, to: active ? definition.maximum : definition.minimum)
+                            }
+                        }))
             } else {
-                Slider(value: Binding(get: { model.workspace.values[definition.id] ?? definition.defaultValue }, set: { value in
-                    model.editWorkspace(feedback: true) { try $0.set(definition.id, to: value) }
-                }), in: definition.minimum...definition.maximum)
+                Slider(
+                    value: Binding(
+                        get: { model.workspace.values[definition.id] ?? definition.defaultValue },
+                        set: { value in
+                            model.editWorkspace(feedback: true) { try $0.set(definition.id, to: value) }
+                        }), in: definition.minimum...definition.maximum
+                )
                 .accessibilityIdentifier("parameters.slider.\(definition.id.rawValue)")
             }
-            let assignments = model.workspace.configuration.bindings.filter { $0.value == .parameter(definition.id) }.keys.sorted()
-            if !assignments.isEmpty { Text(assignments.joined(separator: " · ")).font(.caption2.monospaced()).foregroundStyle(.secondary) }
+            let assignments = model.workspace.configuration.bindings.filter { $0.value == .parameter(definition.id) }
+                .keys.sorted()
+            if !assignments.isEmpty {
+                Text(assignments.joined(separator: " · ")).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            }
         }
         .insetStyle()
     }
@@ -157,11 +183,13 @@ private struct ParameterDraft: Identifiable {
 
     func build() throws -> ParameterDefinition {
         guard let min = Double(minimum), let max = Double(maximum), let value = Double(initial),
-              step.isEmpty || Double(step) != nil else { throw XTouchOneWorkspaceError.invalidProgram }
-        return try ParameterDefinition(id: existing ?? ParameterID(rawValue: id.uuidString.lowercased()),
-                                       nameKey: name, group: group, unit: unit, minimum: min, maximum: max,
-                                       defaultValue: value, kind: kind, agentWritable: agentWritable,
-                                       externallyProtected: externallyProtected, step: step.isEmpty ? nil : Double(step))
+            step.isEmpty || Double(step) != nil
+        else { throw XTouchOneWorkspaceError.invalidProgram }
+        return try ParameterDefinition(
+            id: existing ?? ParameterID(rawValue: id.uuidString.lowercased()),
+            nameKey: name, group: group, unit: unit, minimum: min, maximum: max,
+            defaultValue: value, kind: kind, agentWritable: agentWritable,
+            externallyProtected: externallyProtected, step: step.isEmpty ? nil : Double(step))
     }
 }
 
@@ -193,7 +221,10 @@ private struct ParameterEditor: View {
                 Spacer()
                 Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("应用") {
-                    do { try save(draft.build()); dismiss() } catch { self.error = error.localizedDescription }
+                    do {
+                        try save(draft.build())
+                        dismiss()
+                    } catch { self.error = error.localizedDescription }
                 }.keyboardShortcut(.defaultAction)
             }
         }.padding(20).frame(width: 380)
@@ -205,7 +236,11 @@ private enum ActionKind: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .set: "设定"; case .step: "步进"; case .toggle: "切换"; case .cycle: "循环"; case .resetGroup: "重置分组"
+        case .set: "设定"
+        case .step: "步进"
+        case .toggle: "切换"
+        case .cycle: "循环"
+        case .resetGroup: "重置分组"
         }
     }
 }
@@ -256,7 +291,9 @@ private struct ActionFields: View {
         if draft.kind == .resetGroup {
             Picker("分组", selection: $draft.target) {
                 Text("选择分组").tag("")
-                ForEach(Set(configuration.parameters.map(\.group)).subtracting([""]).sorted(), id: \.self) { Text($0).tag($0) }
+                ForEach(Set(configuration.parameters.map(\.group)).subtracting([""]).sorted(), id: \.self) {
+                    Text($0).tag($0)
+                }
             }
         } else {
             Picker("参数", selection: $draft.target) {
@@ -306,8 +343,9 @@ private struct AssignmentEditor: View {
                 }
                 Picker("分配", selection: $draft.type) {
                     Text("无").tag("none")
-                    if valueControl { Text("参数").tag("parameter") }
-                    else {
+                    if valueControl {
+                        Text("参数").tag("parameter")
+                    } else {
                         Text("参数操作").tag("action")
                         Text("宏").tag("program")
                         Text("模拟 Agent").tag("agent")
@@ -346,17 +384,26 @@ private struct AssignmentEditor: View {
         draft.label = entry?.name ?? ""
         draft.color = entry?.color
         switch configuration.bindings[draft.control] {
-        case .parameter(let id): draft.type = "parameter"; draft.parameter = id.rawValue
-        case .agent(let slot): draft.type = "agent"; draft.agent = slot
-        case .program(let name): draft.type = "program"; draft.program = name
+        case .parameter(let id):
+            draft.type = "parameter"
+            draft.parameter = id.rawValue
+        case .agent(let slot):
+            draft.type = "agent"
+            draft.agent = slot
+        case .program(let name):
+            draft.type = "program"
+            draft.program = name
         case .action(let action):
             draft.type = "action"
             switch action {
-            case .set(let id, let value): draft.action = ActionDraft(kind: .set, target: id.rawValue, value: String(value))
-            case .step(let id, let value): draft.action = ActionDraft(kind: .step, target: id.rawValue, value: String(value))
+            case .set(let id, let value):
+                draft.action = ActionDraft(kind: .set, target: id.rawValue, value: String(value))
+            case .step(let id, let value):
+                draft.action = ActionDraft(kind: .step, target: id.rawValue, value: String(value))
             case .toggle(let id): draft.action = ActionDraft(kind: .toggle, target: id.rawValue)
             case .cycle(let id, let values):
-                draft.action = ActionDraft(kind: .cycle, target: id.rawValue, value: values.map { String($0) }.joined(separator: ","))
+                draft.action = ActionDraft(
+                    kind: .cycle, target: id.rawValue, value: values.map { String($0) }.joined(separator: ","))
             case .resetGroup(let group): draft.action = ActionDraft(kind: .resetGroup, target: group)
             }
         case nil: draft.type = "none"
@@ -374,7 +421,9 @@ private struct AssignmentEditor: View {
             default: next.bindings.removeValue(forKey: draft.control)
             }
             let name = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
-            next.labels[draft.control] = name.isEmpty && draft.color == nil ? nil
+            next.labels[draft.control] =
+                name.isEmpty && draft.color == nil
+                ? nil
                 : XTouchOneControlLabel(name: name.isEmpty ? controlName(draft.control) : name, color: draft.color)
             try next.validate()
             model.applyConfiguration(next, preserveValues: true)
@@ -406,20 +455,34 @@ private struct MacroEditor: View {
                     HStack {
                         Text(ActionDraft.label(draft.actions[index], in: configuration))
                         Spacer()
-                        Button { draft.actions.swapAt(index, index - 1) } label: { Image(systemName: "arrow.up") }
-                            .disabled(index == 0).help("上移")
-                        Button { draft.actions.swapAt(index, index + 1) } label: { Image(systemName: "arrow.down") }
-                            .disabled(index == draft.actions.count - 1).help("下移")
-                        Button(role: .destructive) { draft.actions.remove(at: index) } label: { Image(systemName: "minus.circle") }
-                            .help("移除步骤")
+                        Button {
+                            draft.actions.swapAt(index, index - 1)
+                        } label: {
+                            Image(systemName: "arrow.up")
+                        }
+                        .disabled(index == 0).help("上移")
+                        Button {
+                            draft.actions.swapAt(index, index + 1)
+                        } label: {
+                            Image(systemName: "arrow.down")
+                        }
+                        .disabled(index == draft.actions.count - 1).help("下移")
+                        Button(role: .destructive) {
+                            draft.actions.remove(at: index)
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .help("移除步骤")
                     }
                     .buttonStyle(.borderless)
                 }
             }.frame(height: 145)
             Form { ActionFields(configuration: configuration, draft: $action) }
             Button("添加步骤") {
-                do { draft.actions.append(try action.build()); error = nil }
-                catch { self.error = error.localizedDescription }
+                do {
+                    draft.actions.append(try action.build())
+                    error = nil
+                } catch { self.error = error.localizedDescription }
             }.disabled(draft.actions.count >= 64)
             if let error { Text(error).foregroundStyle(.red) }
             HStack {
@@ -462,9 +525,18 @@ struct OrganizeWorkspace: View {
     @State private var error: String?
 
     private enum Pending: Identifiable {
-        case scene(String), deleteScene(String), config(String), applyConfig(String), deleteConfig(String), initial, importFile
+        case scene(String), deleteScene(String), config(String), applyConfig(String), deleteConfig(String), initial,
+            importFile
         var id: Int {
-            switch self { case .scene: 0; case .deleteScene: 1; case .config: 2; case .applyConfig: 3; case .deleteConfig: 4; case .initial: 5; case .importFile: 6 }
+            switch self {
+            case .scene: 0
+            case .deleteScene: 1
+            case .config: 2
+            case .applyConfig: 3
+            case .deleteConfig: 4
+            case .initial: 5
+            case .importFile: 6
+            }
         }
         var prompt: String {
             switch self {
@@ -478,7 +550,10 @@ struct OrganizeWorkspace: View {
             }
         }
         var deletes: Bool {
-            switch self { case .deleteScene, .deleteConfig: true; default: false }
+            switch self {
+            case .deleteScene, .deleteConfig: true
+            default: false
+            }
         }
     }
 
@@ -486,8 +561,10 @@ struct OrganizeWorkspace: View {
         OverflowScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Button("撤销") { model.editWorkspace(feedback: true) { $0.undo() } }.disabled(!model.workspace.canUndo)
-                    Button("重做") { model.editWorkspace(feedback: true) { $0.redo() } }.disabled(!model.workspace.canRedo)
+                    Button("撤销") { model.editWorkspace(feedback: true) { $0.undo() } }.disabled(
+                        !model.workspace.canUndo)
+                    Button("重做") { model.editWorkspace(feedback: true) { $0.redo() } }.disabled(
+                        !model.workspace.canRedo)
                     Spacer()
                     Picker("高亮分组", selection: $model.highlightedGroup) {
                         Text("全部分组").tag(String?.none)
@@ -512,7 +589,8 @@ struct OrganizeWorkspace: View {
                 SectionTitle("配置库", icon: "tray.full")
                 HStack {
                     TextField("配置名称", text: $configurationName)
-                    Button("保存") { saveConfiguration() }.disabled(configurationName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("保存") { saveConfiguration() }.disabled(
+                        configurationName.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 ForEach(model.configurationLibrary.keys.sorted(), id: \.self) { name in
                     HStack {
@@ -541,19 +619,28 @@ struct OrganizeWorkspace: View {
                 pending = .importFile
             } catch { self.error = error.localizedDescription }
         }
-        .fileExporter(isPresented: $export, document: ConfigurationDocument(configuration: model.workspace.configuration),
-                      contentType: .json, defaultFilename: "X-Touch-One") { result in
+        .fileExporter(
+            isPresented: $export, document: ConfigurationDocument(configuration: model.workspace.configuration),
+            contentType: .json, defaultFilename: "X-Touch-One"
+        ) { result in
             if case .failure(let error) = result { self.error = error.localizedDescription }
         }
-        .confirmationDialog(pending?.prompt ?? "", isPresented: Binding(get: { pending != nil }, set: {
-            if !$0 { pending = nil }
-        }), presenting: pending) { operation in
+        .confirmationDialog(
+            pending?.prompt ?? "",
+            isPresented: Binding(
+                get: { pending != nil },
+                set: {
+                    if !$0 { pending = nil }
+                }), presenting: pending
+        ) { operation in
             Button(operation.deletes ? "删除" : "确认", role: operation.deletes ? .destructive : nil) { apply(operation) }
             Button("取消", role: .cancel) {}
         }
     }
 
-    private var groups: [String] { Set(model.workspace.configuration.parameters.map(\.group)).subtracting([""]).sorted() }
+    private var groups: [String] {
+        Set(model.workspace.configuration.parameters.map(\.group)).subtracting([""]).sorted()
+    }
 
     private func saveScene() {
         let name = sceneName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -567,11 +654,17 @@ struct OrganizeWorkspace: View {
 
     private func apply(_ operation: Pending) {
         switch operation {
-        case .scene(let name): model.editWorkspace { try $0.saveScene(named: name) }; sceneName = ""
+        case .scene(let name):
+            model.editWorkspace { try $0.saveScene(named: name) }
+            sceneName = ""
         case .deleteScene(let name): model.editWorkspace { $0.removeScene(named: name) }
-        case .config(let name): model.saveConfiguration(named: name); configurationName = ""
+        case .config(let name):
+            model.saveConfiguration(named: name)
+            configurationName = ""
         case .applyConfig(let name):
-            if let configuration = model.configurationLibrary[name] { model.applyConfiguration(configuration, preserveValues: true) }
+            if let configuration = model.configurationLibrary[name] {
+                model.applyConfiguration(configuration, preserveValues: true)
+            }
         case .deleteConfig(let name): model.removeConfiguration(named: name)
         case .initial: model.applyConfiguration(.standard, preserveValues: false)
         case .importFile:
@@ -632,8 +725,13 @@ struct AgentsWorkspace: View {
 
     private func status(_ state: AgentRunState) -> String {
         switch state {
-        case .idle: "空闲"; case .queued: "排队"; case .running: "运行中"; case .waitingApproval: "等待批准"
-        case .completed: "完成"; case .interrupted: "已中止"; case .error: "错误"
+        case .idle: "空闲"
+        case .queued: "排队"
+        case .running: "运行中"
+        case .waitingApproval: "等待批准"
+        case .completed: "完成"
+        case .interrupted: "已中止"
+        case .error: "错误"
         }
     }
 }
@@ -653,14 +751,26 @@ private func controlName(_ id: String) -> String {
 extension XTouchOneControlColor {
     var title: String {
         switch self {
-        case .red: "红"; case .orange: "橙"; case .yellow: "黄"; case .green: "绿"
-        case .cyan: "青"; case .blue: "蓝"; case .purple: "紫"; case .gray: "灰"
+        case .red: "红"
+        case .orange: "橙"
+        case .yellow: "黄"
+        case .green: "绿"
+        case .cyan: "青"
+        case .blue: "蓝"
+        case .purple: "紫"
+        case .gray: "灰"
         }
     }
     var color: Color {
         switch self {
-        case .red: .red; case .orange: .orange; case .yellow: .yellow; case .green: .green
-        case .cyan: .cyan; case .blue: .blue; case .purple: .purple; case .gray: .gray
+        case .red: .red
+        case .orange: .orange
+        case .yellow: .yellow
+        case .green: .green
+        case .cyan: .cyan
+        case .blue: .blue
+        case .purple: .purple
+        case .gray: .gray
         }
     }
 }

@@ -21,15 +21,21 @@ struct DisplayTests {
 
     @Test func lcdKeepsEachLineSevenBytesAndPlacesFlagsInOneByte() throws {
         let profile = try XTouchOneMIDIProfile(mode: .midi, channel: 1)
-        let display = XTouchOneDisplay.lcd(upper: "One", lower: "abcdefg", color: .cyan,
-                                         invertUpper: true, invertLower: true)
-        #expect(try profile.encodeDisplay(display) == [0xF0, 0, 0x20, 0x32, 0x41, 0x4C, 0, 0x36,
-                                                       79, 110, 101, 32, 32, 32, 32,
-                                                       97, 98, 99, 100, 101, 102, 103, 0xF7])
+        let display = XTouchOneDisplay.lcd(
+            upper: "One", lower: "abcdefg", color: .cyan,
+            invertUpper: true, invertLower: true)
+        #expect(
+            try profile.encodeDisplay(display) == [
+                0xF0, 0, 0x20, 0x32, 0x41, 0x4C, 0, 0x36,
+                79, 110, 101, 32, 32, 32, 32,
+                97, 98, 99, 100, 101, 102, 103, 0xF7,
+            ])
         for invalid in ["Too long", "一", "a\n", "\u{7F}"] {
             #expect(throws: XTouchOneMIDIError.invalidLCDLine) {
-                try profile.encodeDisplay(.lcd(upper: "", lower: invalid, color: .black,
-                                               invertUpper: false, invertLower: false))
+                try profile.encodeDisplay(
+                    .lcd(
+                        upper: "", lower: invalid, color: .black,
+                        invertUpper: false, invertLower: false))
             }
         }
     }
@@ -38,8 +44,11 @@ struct DisplayTests {
         let profile = try XTouchOneMIDIProfile(mode: .controlChangeRelative, channel: 7)
         let masks: [UInt8] = [1, 2, 4, 8, 16, 32, 64, 127, 0, 3, 5, 9]
         let display = try profile.encodeDisplay(.segmentDisplay(segments: masks, dotsLow: 0x7F, dotsHigh: 0x1F))
-        #expect(display == [0xF0, 0, 0x20, 0x32, 0x41, 0x37, 1, 2, 4, 8, 16,
-                            32, 64, 127, 0, 3, 5, 9, 0x7F, 0x1F, 0xF7])
+        #expect(
+            display == [
+                0xF0, 0, 0x20, 0x32, 0x41, 0x37, 1, 2, 4, 8, 16,
+                32, 64, 127, 0, 3, 5, 9, 0x7F, 0x1F, 0xF7,
+            ])
         for invalid in [
             XTouchOneDisplay.segmentDisplay(segments: [], dotsLow: 0, dotsHigh: 0),
             .segmentDisplay(segments: Array(repeating: 128, count: 12), dotsLow: 0, dotsHigh: 0),
@@ -63,9 +72,11 @@ struct DisplayTests {
             let encoderKind = try #require(elements["encoder.turn"]?.inputs.first?.kind)
             #expect(encoderKind == (mode.id.hasSuffix("Rel") ? .relative : .absolute))
             let outputIDs = Set(mode.elements.filter { !$0.displays.isEmpty }.map(\.elementID))
-            #expect(outputIDs == Set((0...34).map { "button.\($0)" } + ["encoder.turn", "meter", "lcd", "segment-display"]))
-            #expect(mode.elements.filter { $0.elementID != "fader" }.flatMap(\.effects)
-                .allSatisfy { $0.requiredDirections == [.display] })
+            #expect(
+                outputIDs == Set((0...34).map { "button.\($0)" } + ["encoder.turn", "meter", "lcd", "segment-display"]))
+            #expect(
+                mode.elements.filter { $0.elementID != "fader" }.flatMap(\.effects)
+                    .allSatisfy { $0.requiredDirections == [.display] })
         }
     }
 }

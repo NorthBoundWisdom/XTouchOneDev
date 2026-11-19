@@ -75,8 +75,10 @@ extension XTouchOneSession {
     public var queuedDisplayTargets: [String] { queue.orderedKeys }
 
     /// Coalescing repaint: the latest value per target waits in first-request order for `drainDisplay`.
-    public mutating func requestDisplay(_ display: XTouchOneDisplay,
-                                        origin: XTouchOneOrigin) throws -> XTouchOneRepaintOutcome {
+    public mutating func requestDisplay(
+        _ display: XTouchOneDisplay,
+        origin: XTouchOneOrigin
+    ) throws -> XTouchOneRepaintOutcome {
         let bytes = try profile.encodeDisplay(display)
         if let refusal = refusal(for: origin) { return .refused(refusal) }
         let target = display.targetID
@@ -94,8 +96,10 @@ extension XTouchOneSession {
     }
 
     /// One send per call, never coalesced or suppressed. It replaces a queued repaint of the same target.
-    public mutating func writeDisplay(_ display: XTouchOneDisplay,
-                                      origin: XTouchOneOrigin) throws -> XTouchOneWriteOutcome {
+    public mutating func writeDisplay(
+        _ display: XTouchOneDisplay,
+        origin: XTouchOneOrigin
+    ) throws -> XTouchOneWriteOutcome {
         let bytes = try profile.encodeDisplay(display)
         if let refusal = refusal(for: origin) { return .refused(refusal) }
         let plan = try makePlan(bytes, target: display.targetID, origin: origin, delivery: .direct)
@@ -116,8 +120,11 @@ extension XTouchOneSession {
         default: return .refused(.contactUnknown)
         }
         let bytes = [0xB0 | (profile.channel - 1), Address.fader, position]
-        return .send(issue(try makePlan(bytes, target: Element.fader, origin: .local, delivery: .direct,
-                                        classification: .mechanism)))
+        return .send(
+            issue(
+                try makePlan(
+                    bytes, target: Element.fader, origin: .local, delivery: .direct,
+                    classification: .mechanism)))
     }
 
     /// The final gate, evaluated against the session as it is now. Only an issued, uncompleted send can pass.
@@ -125,20 +132,24 @@ extension XTouchOneSession {
         let plan = send.plan
         guard inFlight[plan.reference] == plan else { return .rejected(.planMismatch) }
         let facts = gateFacts(for: plan.origin)
-        let proof = FeedbackProof(plan: plan, nativeSnapshot: facts, authorization: authorization(for: plan),
-                                  safety: safety(of: plan))
+        let proof = FeedbackProof(
+            plan: plan, nativeSnapshot: facts, authorization: authorization(for: plan),
+            safety: safety(of: plan))
         return FeedbackPreflight.evaluate(plan: plan, proof: proof, currentScope: scope, currentNativeSnapshot: facts)
     }
 
     /// Records what the transport actually did with an issued send. A refused preflight completes as not attempted.
-    public mutating func complete(_ send: XTouchOneSend, result: FeedbackAttemptResult,
-                                  at instant: Double) throws -> XTouchOneReceipt {
+    public mutating func complete(
+        _ send: XTouchOneSend, result: FeedbackAttemptResult,
+        at instant: Double
+    ) throws -> XTouchOneReceipt {
         let plan = send.plan
         guard inFlight[plan.reference] == plan else { throw XTouchOneMIDIError.unknownSend }
         let fact = FeedbackReceiptFact(plan: plan, result: result)
         let evidence = try result.transmissionOutcome.map {
-            try TransmissionEvidence(effectID: String(plan.reference), targetID: plan.targetID, context: plan.scope.context,
-                                     endpoint: plan.endpointEvidence, source: plan.source, at: instant, outcome: $0)
+            try TransmissionEvidence(
+                effectID: String(plan.reference), targetID: plan.targetID, context: plan.scope.context,
+                endpoint: plan.endpointEvidence, source: plan.source, at: instant, outcome: $0)
         }
         let current = FeedbackReceiptEligibility.matchesCurrentScope(fact, currentScope: scope)
         if current, case .rejected = result { try queue.noteFailure(at: instant) }
@@ -146,8 +157,9 @@ extension XTouchOneSession {
         if plan.classification == .mechanism {
             // The motor may have moved. Only a new device report says where the fader is.
             if current, result.hasTransportAttempt { observations[.faderPosition] = nil }
-            return XTouchOneReceipt(fact: fact, creditedToCurrentScope: current && result.successfulSend,
-                                    evidence: evidence)
+            return XTouchOneReceipt(
+                fact: fact, creditedToCurrentScope: current && result.successfulSend,
+                evidence: evidence)
         }
 
         let latest = latestIssued[plan.targetID] == plan.reference
@@ -164,7 +176,8 @@ extension XTouchOneSession {
     private func refusal(for origin: XTouchOneOrigin) -> XTouchOneRefusal? {
         guard isConnected else { return .notConnected }
         guard outputPolicy == .write else { return .observeOnly }
-        let authorization: PlanAuthorization = grants.contains(origin)
+        let authorization: PlanAuthorization =
+            grants.contains(origin)
             ? .granted(directions: [.display]) : .denied(reason: "display-not-granted")
         let check = FeedbackAuthorizationCheck.evaluate(requirements: [.display], authorization: authorization)
         return check == .sufficient ? nil : .notGranted
@@ -184,8 +197,9 @@ extension XTouchOneSession {
     }
 
     private func gateFacts(for origin: XTouchOneOrigin) -> NativeGateFacts {
-        NativeGateFacts(generation: generation, route: route, outputPolicy: outputPolicy,
-                        granted: grants.contains(origin), faderContact: observations[.faderContact]?.value)
+        NativeGateFacts(
+            generation: generation, route: route, outputPolicy: outputPolicy,
+            granted: grants.contains(origin), faderContact: observations[.faderContact]?.value)
     }
 
     private func safety(of plan: XTouchOneDisplayPlan) -> NativeSafetyResult {
@@ -197,7 +211,8 @@ extension XTouchOneSession {
             guard profile.isDisplayPayload(plan.payload) else { return .rejected(reason: "not-a-display-message") }
         case .mechanism:
             guard plan.payload.count == 3, plan.payload[0] == 0xB0 | (profile.channel - 1),
-                  plan.payload[1] == Address.fader, plan.payload[2] < 0x80 else {
+                plan.payload[1] == Address.fader, plan.payload[2] < 0x80
+            else {
                 return .rejected(reason: "not-a-fader-target")
             }
             guard observations[.faderContact]?.value == .flag(false) else {
@@ -209,15 +224,18 @@ extension XTouchOneSession {
         return .passed
     }
 
-    private mutating func makePlan(_ bytes: [UInt8], target: String, origin: XTouchOneOrigin,
-                                   delivery: FeedbackDeliveryMode,
-                                   classification: EffectClassification = .display) throws -> XTouchOneDisplayPlan {
+    private mutating func makePlan(
+        _ bytes: [UInt8], target: String, origin: XTouchOneOrigin,
+        delivery: FeedbackDeliveryMode,
+        classification: EffectClassification = .display
+    ) throws -> XTouchOneDisplayPlan {
         guard let route, let endpoint = scope.endpoint else { throw XTouchOneMIDIError.invalidRoute }
         nextReference &+= 1
-        return try FeedbackPlan(reference: nextReference, payload: bytes, origin: origin, scope: scope, source: source,
-                                endpointEvidence: endpoint, capturedEvidence: route, targetID: target,
-                                affectedElements: [target], classification: classification, sideEffects: [],
-                                deliveryMode: delivery)
+        return try FeedbackPlan(
+            reference: nextReference, payload: bytes, origin: origin, scope: scope, source: source,
+            endpointEvidence: endpoint, capturedEvidence: route, targetID: target,
+            affectedElements: [target], classification: classification, sideEffects: [],
+            deliveryMode: delivery)
     }
 
     private mutating func issue(_ plan: XTouchOneDisplayPlan) -> XTouchOneSend {

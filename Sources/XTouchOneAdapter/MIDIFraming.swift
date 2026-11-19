@@ -33,7 +33,10 @@ public struct XTouchOneMIDIFramer: Equatable, Sendable {
                 if pending.count >= Self.maximumSystemExclusiveLength { discardPending() }
             } else {
                 if pending.isEmpty {
-                    guard let runningStatus else { discardedByteCount += 1; continue }
+                    guard let runningStatus else {
+                        discardedByteCount += 1
+                        continue
+                    }
                     pending = [runningStatus]
                 }
                 pending.append(byte)
@@ -52,7 +55,9 @@ public struct XTouchOneMIDIFramer: Equatable, Sendable {
         switch status {
         case 0xC0...0xDF, 0xF1, 0xF3: expectedLength = 2
         case 0xF0: expectedLength = 0
-        case 0xF4...0xF7: discardedByteCount += 1; return
+        case 0xF4...0xF7:
+            discardedByteCount += 1
+            return
         default: expectedLength = 3
         }
         pending = [status]

@@ -13,28 +13,34 @@ public struct XTouchOneSurfaceSimulation: Sendable {
     private let configuration: XTouchOneConfiguration
     private static let writer = "simulation.stdio"
 
-    public init(instanceID: String, epoch: String, profile: XTouchOneMIDIProfile,
-                configuration: XTouchOneConfiguration = .standard) throws {
+    public init(
+        instanceID: String, epoch: String, profile: XTouchOneMIDIProfile,
+        configuration: XTouchOneConfiguration = .standard
+    ) throws {
         self.profile = profile
         self.configuration = configuration
         let workspace = try XTouchOneWorkspace(configuration: configuration)
-        console = try XTouchOneConsole(link: .mock, profile: profile, displayRate: .unlimited,
-                                      outputPolicy: .write, mechanismPolicy: .disabled, demoLinks: false, workspace: workspace)
+        console = try XTouchOneConsole(
+            link: .mock, profile: profile, displayRate: .unlimited,
+            outputPolicy: .write, mechanismPolicy: .disabled, demoLinks: false, workspace: workspace)
         let base = profile.hardwareControlProfile
         let descriptors = base.controls.map { descriptor in
             let binding = configuration.bindings[descriptor.id]
             let parameter: ParameterDefinition?
-            if case .parameter(let id) = binding { parameter = workspace.definition(id) }
-            else { parameter = nil }
-            let acceptsInput = descriptor.id != "meter" && (binding == nil ||
-                parameter.map { $0.agentWritable && !$0.externallyProtected } == true)
-            return ControlDescriptor(id: descriptor.id, inputKind: descriptor.input_kind, encoding: descriptor.encoding,
-                range: descriptor.range, feedbackRange: descriptor.feedback_range, feedbackKinds: descriptor.feedback_kinds,
+            if case .parameter(let id) = binding { parameter = workspace.definition(id) } else { parameter = nil }
+            let acceptsInput =
+                descriptor.id != "meter"
+                && (binding == nil || parameter.map { $0.agentWritable && !$0.externallyProtected } == true)
+            return ControlDescriptor(
+                id: descriptor.id, inputKind: descriptor.input_kind, encoding: descriptor.encoding,
+                range: descriptor.range, feedbackRange: descriptor.feedback_range,
+                feedbackKinds: descriptor.feedback_kinds,
                 mapping: parameter.map { ControlMapping(kind: .parameter, id: $0.id.rawValue) },
                 hold: descriptor.id == "fader.touch" ? .init(restValue: .bool(false), maxHoldSeconds: 10) : nil,
                 acceptsInput: acceptsInput)
         }
-        let publicProfile = ControlProfile(id: "xtouch.one.midi.simulation", version: "1.3", controls: descriptors,
+        let publicProfile = ControlProfile(
+            id: "xtouch.one.midi.simulation", version: "1.3", controls: descriptors,
             capabilities: base.capabilities.filter { $0 != "hardware" } + ["simulation", "input.hold"])
         controls = try SurfaceControlSession(instanceID: instanceID, epoch: epoch, profile: publicProfile)
         var seed: [String: JSONValue] = [:]
@@ -61,12 +67,17 @@ public struct XTouchOneSurfaceSimulation: Sendable {
         var next = self
         let unchanged = controls.isUnchanged(input)
         let mappedBefore = try controls.snapshot(at: time).inputs[input.control_id]
-        if !unchanged, descriptor.input_kind == .relative || mappedBefore != SurfaceControlSession.normalized(input.value) {
+        if !unchanged,
+            descriptor.input_kind == .relative || mappedBefore != SurfaceControlSession.normalized(input.value)
+        {
             try next.console.operate(try action(for: input), at: time)
         }
-        let mapped = descriptor.mapping.flatMap { next.console.workspace.values[ParameterID(rawValue: $0.id)] }.map(JSONValue.double)
-        let recorded = try next.controls.recordInput(input, disposition: unchanged ? .ignored : .accepted,
-            mappedValue: unchanged ? nil : mapped, reason: unchanged ? "no_change" : nil, origin: .remote, at: time, writerID: Self.writer)
+        let mapped = descriptor.mapping.flatMap { next.console.workspace.values[ParameterID(rawValue: $0.id)] }.map(
+            JSONValue.double)
+        let recorded = try next.controls.recordInput(
+            input, disposition: unchanged ? .ignored : .accepted,
+            mappedValue: unchanged ? nil : mapped, reason: unchanged ? "no_change" : nil, origin: .remote, at: time,
+            writerID: Self.writer)
         self = next
         return recorded
     }
@@ -79,7 +90,8 @@ public struct XTouchOneSurfaceSimulation: Sendable {
         case "jog": return .jog(clockwise: input.value.exactIntValue! > 0)
         case "encoder.turn":
             let value = input.value.exactIntValue!
-            return input.encoding == ControlEncoding.signedDelta.rawValue ? .encoder(clockwise: value > 0) : .encoderPosition(UInt8(value))
+            return input.encoding == ControlEncoding.signedDelta.rawValue
+                ? .encoder(clockwise: value > 0) : .encoderPosition(UInt8(value))
         default:
             if input.control_id.hasPrefix("button."), let address = UInt8(input.control_id.dropFirst(7)) {
                 return .button(address, pressed: input.value.boolValue == true)
@@ -95,8 +107,11 @@ public struct XTouchOneSurfaceSimulation: Sendable {
         case "encoder.turn": display = .encoderRing(UInt8(feedback.value.exactIntValue!))
         case "meter": display = .meter(UInt8(feedback.value.exactIntValue!))
         default:
-            guard let address = UInt8(feedback.control_id.dropFirst(7)), let button = XTouchOneButton(rawValue: address),
-                  let state = ["off": XTouchOneButtonLED.off, "on": .on, "blink": .flash][feedback.value.stringValue ?? ""] else {
+            guard let address = UInt8(feedback.control_id.dropFirst(7)),
+                let button = XTouchOneButton(rawValue: address),
+                let state = ["off": XTouchOneButtonLED.off, "on": .on, "blink": .flash][
+                    feedback.value.stringValue ?? ""]
+            else {
                 throw ControlContractError("unsupported_feedback")
             }
             display = .buttonLED(button, state)
@@ -117,6 +132,7 @@ public struct XTouchOneSurfaceSimulation: Sendable {
         try controls.validateExpected(expected)
         try controls.validateSequence(sequence)
         guard newEpoch != expected.epoch else { throw ControlContractError("invalid_argument") }
-        self = try Self(instanceID: expected.instance_id, epoch: newEpoch, profile: profile, configuration: configuration)
+        self = try Self(
+            instanceID: expected.instance_id, epoch: newEpoch, profile: profile, configuration: configuration)
     }
 }

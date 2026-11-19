@@ -24,8 +24,18 @@ def swift(*arguments: str, environment: dict[str, str] | None = None) -> int:
 def bundle_app(binary: Path | None = None, app: Path | None = None) -> Path:
     """Wrap the debug executable in an ad-hoc signed .app so macOS treats it as a regular application."""
     if binary is None:
-        binary = Path(subprocess.run(["swift", "build", *SCRATCH, "--show-bin-path"], cwd=ROOT, check=True,
-                                     capture_output=True, text=True).stdout.strip()) / APP
+        binary = (
+            Path(
+                subprocess.run(
+                    ["swift", "build", *SCRATCH, "--show-bin-path"],
+                    cwd=ROOT,
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                ).stdout.strip()
+            )
+            / APP
+        )
     if app is None:
         app = ROOT / "build" / "app" / f"{APP}.app"
     if app.is_symlink() or (ROOT / "build").is_symlink() or (ROOT / "build" / "app").is_symlink():
@@ -37,12 +47,20 @@ def bundle_app(binary: Path | None = None, app: Path | None = None) -> Path:
     shutil.copy2(binary, app / "Contents" / "MacOS" / APP)
     shutil.copy2(ROOT / "assets" / APP_ICON, resources / APP_ICON)
     with open(app / "Contents" / "Info.plist", "wb") as handle:
-        plistlib.dump({
-            "CFBundleName": "X-Touch One", "CFBundleExecutable": APP, "CFBundleIdentifier": BUNDLE_ID,
-            "CFBundleIconFile": APP_ICON,
-            "CFBundlePackageType": "APPL", "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1",
-            "LSMinimumSystemVersion": "14.0", "NSHighResolutionCapable": True,
-        }, handle)
+        plistlib.dump(
+            {
+                "CFBundleName": "X-Touch One",
+                "CFBundleExecutable": APP,
+                "CFBundleIdentifier": BUNDLE_ID,
+                "CFBundleIconFile": APP_ICON,
+                "CFBundlePackageType": "APPL",
+                "CFBundleShortVersionString": "0.1.0",
+                "CFBundleVersion": "1",
+                "LSMinimumSystemVersion": "14.0",
+                "NSHighResolutionCapable": True,
+            },
+            handle,
+        )
     subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True, capture_output=True)
     return app
 
@@ -53,8 +71,11 @@ def main() -> int:
     build = actions.add_parser("build")
     build.add_argument("--configuration", choices=("debug", "release"), default="debug")
     test = actions.add_parser("test")
-    test.add_argument("--coremidi-loopback", action="store_true",
-                      help="Also run the loopback test over virtual endpoints the test creates.")
+    test.add_argument(
+        "--coremidi-loopback",
+        action="store_true",
+        help="Also run the loopback test over virtual endpoints the test creates.",
+    )
     run = actions.add_parser("run")
     run.add_argument("--usage", action="store_true", help="Print the command's usage text and succeed.")
     run.add_argument("product", choices=PRODUCTS)

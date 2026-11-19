@@ -23,19 +23,23 @@ final class HardwareRuntime {
     init(profile: XTouchOneMIDIProfile, inputID: Int32, outputID: Int32?) throws {
         self.outputID = outputID
         if let outputID {
-            guard let endpoint = XTouchOneMIDIEndpoint.all(.destination).first(where: {
-                $0.uniqueID == outputID && !$0.isOffline && $0.isXTouchOne
-            }), let owner = endpoint.deviceID else { throw ControlContractError("invalid_argument") }
+            guard
+                let endpoint = XTouchOneMIDIEndpoint.all(.destination).first(where: {
+                    $0.uniqueID == outputID && !$0.isOffline && $0.isXTouchOne
+                }), let owner = endpoint.deviceID
+            else { throw ControlContractError("invalid_argument") }
             outputDeviceID = owner
             output = try XTouchOneMIDIOutput(destinationUniqueID: outputID, clientName: "xtouch-one-surface")
         } else {
             outputDeviceID = nil
         }
 
-        surface = try XTouchOneHardwareSurface(instanceID: UUID().uuidString, epoch: UUID().uuidString, profile: profile,
+        surface = try XTouchOneHardwareSurface(
+            instanceID: UUID().uuidString, epoch: UUID().uuidString, profile: profile,
             displayRate: XTouchOneConsole.hardwareDisplayRate, outputPolicy: outputID == nil ? .observe : .write,
             hardwareWriterID: "hardware.input", remoteWriterID: "hardware.stdio")
-        monitor = try XTouchOneMIDISourceMonitor(sourceUniqueID: inputID, clientName: "xtouch-one-surface") { [weak self] event in
+        monitor = try XTouchOneMIDISourceMonitor(sourceUniqueID: inputID, clientName: "xtouch-one-surface") {
+            [weak self] event in
             self?.receive(event)
         }
     }
@@ -47,9 +51,11 @@ final class HardwareRuntime {
             switch event {
             case .connected(let endpoint):
                 guard endpoint.isXTouchOne, let owner = endpoint.deviceID,
-                      outputDeviceID == nil || outputDeviceID == owner else { throw ControlContractError("invalid_argument") }
-                let route = try XTouchOneRoute(inputID: String(endpoint.uniqueID), outputID: outputID.map(String.init) ?? "not-opened",
-                                              deviceID: String(owner), transportOrigin: .physicalUSB)
+                    outputDeviceID == nil || outputDeviceID == owner
+                else { throw ControlContractError("invalid_argument") }
+                let route = try XTouchOneRoute(
+                    inputID: String(endpoint.uniqueID), outputID: outputID.map(String.init) ?? "not-opened",
+                    deviceID: String(owner), transportOrigin: .physicalUSB)
                 try surface.transition(epoch: UUID().uuidString, route: route, at: now)
             case .disconnected:
                 output = nil
@@ -75,25 +81,34 @@ final class HardwareRuntime {
         case .discover:
             return try .encoded(surface.controls.discovery())
         case .snapshot(let instanceID):
-            guard instanceID == surface.controls.expected.instance_id else { throw ControlContractError("instance_mismatch") }
+            guard instanceID == surface.controls.expected.instance_id else {
+                throw ControlContractError("instance_mismatch")
+            }
             return try .encoded(surface.controls.snapshot(at: time))
         case .events(let instanceID, let epoch, let sequence, let limit):
-            return try .encoded(surface.controls.events(instanceID: instanceID, epoch: epoch, afterSequence: sequence, limit: limit, at: time))
+            return try .encoded(
+                surface.controls.events(
+                    instanceID: instanceID, epoch: epoch, afterSequence: sequence, limit: limit, at: time))
         case .input, .renew, .reset:
             throw ControlContractError("permission_denied")
         case .feedback(let update):
-            guard let output, output.isCurrent, monitor?.isCurrent == true else { throw ControlContractError("permission_denied") }
+            guard let output, output.isCurrent, monitor?.isCurrent == true else {
+                throw ControlContractError("permission_denied")
+            }
             // A direct request is one write. Unattended services pace writes independently of the display queue.
             guard lastWriteAt.map({ time - $0 >= 0.02 }) ?? true else { throw ControlContractError("rate_limited") }
             let send = try surface.issueDisplay(update, allowed: true, at: time)
             guard surface.preflight(send) == .permitted else {
-                return try .encoded(surface.completeDisplay(send, for: update, result: .notAttempted(reason: "not permitted"), at: time))
+                return try .encoded(
+                    surface.completeDisplay(send, for: update, result: .notAttempted(reason: "not permitted"), at: time)
+                )
             }
             lastWriteAt = time
             do {
                 try output.write(send.bytes)
             } catch {
-                return try .encoded(surface.completeDisplay(send, for: update, result: .rejected(reason: "transport failed"), at: time))
+                return try .encoded(
+                    surface.completeDisplay(send, for: update, result: .rejected(reason: "transport failed"), at: time))
             }
             return try .encoded(surface.completeDisplay(send, for: update, result: .accepted, at: time))
         }

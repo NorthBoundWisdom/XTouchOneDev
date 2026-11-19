@@ -69,8 +69,10 @@ struct MIDIInputTests {
 
     @Test func inputCarriesOnlySimulatedProvenance() throws {
         let profile = try XTouchOneMIDIProfile(mode: .controlChange, channel: 5)
-        let event = try #require(try profile.decodeSimulatedInput([0xB4, 70, 21], generation: 42, at: 12.5,
-                                                                  mappingRevision: "fixture-1"))
+        let event = try #require(
+            try profile.decodeSimulatedInput(
+                [0xB4, 70, 21], generation: 42, at: 12.5,
+                mappingRevision: "fixture-1"))
         #expect(event.source == .simulation && event.at == 12.5)
         #expect(event.context.id == "xtouch-one.CChg.ch5" && event.context.generation == "42")
         #expect(event.context.mappingRevision == "fixture-1")

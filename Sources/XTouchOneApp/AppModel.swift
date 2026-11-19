@@ -115,9 +115,10 @@ final class AppModel {
             diskWritable = false
             storageError = "保留原工作区文件。\(error.localizedDescription)"
         }
-        console = try! XTouchOneConsole(link: .mock, profile: profile,
-                                        displayRate: .unlimited, outputPolicy: .write, mechanismPolicy: .localRecall,
-                                        workspace: restored)
+        console = try! XTouchOneConsole(
+            link: .mock, profile: profile,
+            displayRate: .unlimited, outputPolicy: .write, mechanismPolicy: .localRecall,
+            workspace: restored)
         mode = profile.mode
         channel = profile.channel
         sourceID = savedMIDI?.sourceID
@@ -157,13 +158,18 @@ final class AppModel {
 
     private func attempt(_ body: () throws -> Void) {
         defer { collectCapture() }
-        do { try body(); lastError = nil } catch { lastError = "\(error)" }
+        do {
+            try body()
+            lastError = nil
+        } catch { lastError = "\(error)" }
     }
 
     // MARK: Configuration. Every change builds a new session, so nothing carries over.
 
-    func configure(link: XTouchOneConsole.Link? = nil, mode: XTouchOneMIDIMode? = nil, channel: UInt8? = nil,
-                   allowWrite: Bool? = nil, allowRecall: Bool? = nil) {
+    func configure(
+        link: XTouchOneConsole.Link? = nil, mode: XTouchOneMIDIMode? = nil, channel: UInt8? = nil,
+        allowWrite: Bool? = nil, allowRecall: Bool? = nil
+    ) {
         let reconnect = isConnected && (link ?? self.link) == .hardware && self.link == .hardware
         if mode != nil || channel != nil { savePending = true }
         closeConnection()
@@ -180,7 +186,8 @@ final class AppModel {
             let profile = try XTouchOneMIDIProfile(mode: self.mode, channel: self.channel)
             let mock = self.link == .mock
             console = try XTouchOneConsole(
-                link: self.link, profile: profile, displayRate: mock ? .unlimited : XTouchOneConsole.hardwareDisplayRate,
+                link: self.link, profile: profile,
+                displayRate: mock ? .unlimited : XTouchOneConsole.hardwareDisplayRate,
                 outputPolicy: mock || self.allowWrite ? .write : .observe,
                 mechanismPolicy: mock || self.allowRecall ? .localRecall : .disabled, demoLinks: demo,
                 workspace: workspace, faderTarget: faderTarget)
@@ -220,11 +227,14 @@ final class AppModel {
 
     private func attemptAutomaticConnection(force: Bool = false) {
         guard midiAccess, autoConnect, !autoConnectPaused, !isConnected || link == .mock,
-              consoleMode != .hardwareSend, force || now - lastAutomaticProbe >= 1 else { return }
+            consoleMode != .hardwareSend, force || now - lastAutomaticProbe >= 1
+        else { return }
         lastAutomaticProbe = now
         refreshEndpoints()
         let candidates = sources.filter { $0.isXTouchOne && !$0.isOffline }.map(\.uniqueID)
-        guard let selected = XTouchOneAutoConnection.selectInput(preferred: sourceID, online: candidates) else { return }
+        guard let selected = XTouchOneAutoConnection.selectInput(preferred: sourceID, online: candidates) else {
+            return
+        }
         if link == .mock { configure(link: .hardware, allowWrite: false, allowRecall: false) }
         sourceID = selected
         openInput()
@@ -247,20 +257,24 @@ final class AppModel {
         let destination = destinations.first { $0.uniqueID == destinationID }
         let id = UUID()
         attempt {
-            let route = try XTouchOneRoute(inputID: String(source.uniqueID),
-                                           outputID: destination.map { String($0.uniqueID) } ?? "not-selected",
-                                           transportOrigin: source.isVirtual ? .localVirtual : .physicalUSB)
-            input = try XTouchOneMIDIInput(sourceUniqueID: source.uniqueID, clientName: "XTouchOneApp", receive: { [weak self] message in
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, self.connectionID == id else { return }
-                    self.received(message)
-                }
-            }, setupChanged: { [weak self] in
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, self.connectionID == id else { return }
-                    self.setupChanged()
-                }
-            })
+            let route = try XTouchOneRoute(
+                inputID: String(source.uniqueID),
+                outputID: destination.map { String($0.uniqueID) } ?? "not-selected",
+                transportOrigin: source.isVirtual ? .localVirtual : .physicalUSB)
+            input = try XTouchOneMIDIInput(
+                sourceUniqueID: source.uniqueID, clientName: "XTouchOneApp",
+                receive: { [weak self] message in
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.connectionID == id else { return }
+                        self.received(message)
+                    }
+                },
+                setupChanged: { [weak self] in
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.connectionID == id else { return }
+                        self.setupChanged()
+                    }
+                })
             if allowWrite, let destination {
                 output = try XTouchOneMIDIOutput(destinationUniqueID: destination.uniqueID, clientName: "XTouchOneApp")
             }
@@ -293,7 +307,9 @@ final class AppModel {
 
     private func setupChanged() {
         refreshEndpoints()
-        if link == .hardware, isConnected, input?.isCurrent != true || output?.isCurrent == false { disconnectHardware() }
+        if link == .hardware, isConnected, input?.isCurrent != true || output?.isCurrent == false {
+            disconnectHardware()
+        }
     }
 
     private func received(_ message: [UInt8]) {
@@ -319,16 +335,20 @@ final class AppModel {
     }
 
     func cycleLight(_ key: XTouchOnePanelKey) {
-        let next: XTouchOneButtonLED = switch console.shown.buttonLEDs[key.address] ?? .off {
-        case .off: .on
-        case .on: .flash
-        case .flash: .off
-        }
+        let next: XTouchOneButtonLED =
+            switch console.shown.buttonLEDs[key.address] ?? .off {
+            case .off: .on
+            case .on: .flash
+            case .flash: .off
+            }
         show(.buttonLED(key.button, next))
     }
 
     func showLCD() {
-        show(.lcd(upper: lcdUpper, lower: lcdLower, color: lcdColor, invertUpper: lcdInvertUpper, invertLower: lcdInvertLower))
+        show(
+            .lcd(
+                upper: lcdUpper, lower: lcdLower, color: lcdColor, invertUpper: lcdInvertUpper,
+                invertLower: lcdInvertLower))
     }
 
     func showSegments() { show(XTouchOneSegmentFont.display(assignment: assignment, counter: counter)) }
@@ -359,7 +379,10 @@ final class AppModel {
         guard let input, let output else { return nil }
         return { bytes in
             guard input.isCurrent else { return .notAttempted(reason: "input endpoint is no longer online") }
-            do { try output.write(bytes); return .accepted } catch { return .rejected(reason: "\(error)") }
+            do {
+                try output.write(bytes)
+                return .accepted
+            } catch { return .rejected(reason: "\(error)") }
         }
     }
 
@@ -406,7 +429,8 @@ final class AppModel {
     func panelOpacity(for control: String) -> Double {
         guard let highlightedGroup else { return 1 }
         guard case .parameter(let id) = workspace.configuration.bindings[control],
-              workspace.definition(id)?.group == highlightedGroup else { return 0.3 }
+            workspace.definition(id)?.group == highlightedGroup
+        else { return 0.3 }
         return 1
     }
 
@@ -426,7 +450,8 @@ final class AppModel {
     private func noteInputValues(_ previous: [ParameterID: Double]) {
         if previous != workspace.values { savePending = true }
         if link == .mock, case .parameter(let id) = workspace.configuration.bindings["encoder.turn"],
-           previous[id] != workspace.values[id], !demoLinks {
+            previous[id] != workspace.values[id], !demoLinks
+        {
             attempt { try console.repaintParameterFeedback(at: now) }
         }
     }
@@ -450,10 +475,14 @@ final class AppModel {
         guard savePending, diskWritable, let workspaceStore else { return }
         lastSaveAt = now
         do {
-            try workspaceStore.save(SavedWorkspace(configuration: workspace.configuration, values: workspace.values,
-                library: configurationLibrary, midi: .init(mode: mode.rawValue, channel: channel,
-                                                          sourceID: sourceID, destinationID: destinationID,
-                                                          autoConnect: autoConnect)))
+            try workspaceStore.save(
+                SavedWorkspace(
+                    configuration: workspace.configuration, values: workspace.values,
+                    library: configurationLibrary,
+                    midi: .init(
+                        mode: mode.rawValue, channel: channel,
+                        sourceID: sourceID, destinationID: destinationID,
+                        autoConnect: autoConnect)))
             savePending = false
             storageError = nil
         } catch {
@@ -463,8 +492,7 @@ final class AppModel {
 
     func toggleAgents(_ enabled: Bool) {
         attempt {
-            if enabled { try console.startAgents(at: now) }
-            else { try console.stopAgents(at: now) }
+            if enabled { try console.startAgents(at: now) } else { try console.stopAgents(at: now) }
         }
         if !console.session.queuedDisplayTargets.isEmpty { flush() }
     }

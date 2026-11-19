@@ -36,7 +36,8 @@ public struct XTouchOneInputCoverage: Equatable, Sendable {
         guard let input = profile.decodeInput(message) else {
             unrecognizedCount += 1
             if (2...3).contains(message.count), let status = message.first,
-               (0x80...0xEF).contains(status), status & 0x0F != profile.channel - 1 {
+                (0x80...0xEF).contains(status), status & 0x0F != profile.channel - 1
+            {
                 otherChannels.insert((status & 0x0F) + 1)
             }
             if unrecognized.count < Self.unrecognizedLimit, !unrecognized.contains(message) {

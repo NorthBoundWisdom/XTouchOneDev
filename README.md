@@ -1,6 +1,8 @@
 # XTouchOneDev
 
-AstroController 的 Behringer X-Touch One 设备适配器，使用 ControlSurfaceKit 的中性设备合同和 SurfacePlugins 的控制合同。`Midi` 和 `MidiRel` 已在 macOS 实机采样。协议依据是 [Behringer MIDI Mode Implementation](https://cdn.mediavalet.com/aunsw/musictribe/g9onGOWczEOY5jIl8xEyXw/ORt6XQvz_0Kn62IYtEmkRQ/Original/Document_BE_X-TOUCH-ONE-MIDI-Mode-Implementation.pdf) 和 [Quick Start Guide](https://cdn.mediavalet.com/aunsw/musictribe/vLVIKV3wOkCX1u1NKTU4AA/_6iHaVpROESvWvldLUtf-Q/Original/QSG_BE_0808-AAG_X-TOUCH%20ONE_WW.pdf) 的 MIDI 模式表。
+AstroController 的 Behringer X-Touch One 设备适配器，使用 ControlSurfaceKit 的中性设备合同和 SurfacePlugins 的控制合同。`Midi` 和 `MidiRel` 已在 macOS 实机采样。
+
+从[文档目录](docs/README.md)进入设备手册、MIDI 协议和 Behringer 原厂资料。
 
 ## 构建与测试
 

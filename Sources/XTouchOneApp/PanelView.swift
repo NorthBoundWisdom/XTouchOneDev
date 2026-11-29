@@ -4,127 +4,9 @@ import XTouchOneAdapter
 import XTouchOnePanel
 import XTouchOneSimulator
 
-/// The device face inside a chassis card, drawn at a fixed design size and scaled as a whole.
-/// The arrangement follows the hardware: encoder and displays on top, LCD and the CHANNEL and FUNCTION
-/// rows below, then the fader with its scale on the left and transport, navigation and jog wheel on the right.
-struct SurfacePanelView: View {
-    let model: AppModel
-    static let naturalSize = CGSize(width: 600, height: 812)
-
-    private var mock: Bool { model.link == .mock }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            HStack(alignment: .center, spacing: 12) {
-                EncoderCell(model: model).frame(width: 112, height: 104)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("UNIVERSAL CONTROL SURFACE").font(.system(size: 12, weight: .medium)).tracking(3)
-                        .foregroundStyle(Color(white: 0.8))
-                    SegmentDisplayView(model: model)
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            HStack(alignment: .bottom, spacing: 12) {
-                LCDView(model: model).frame(width: 84, height: 50)
-                VStack(spacing: 1) {
-                    Image(systemName: "triangle").font(.system(size: 15, weight: .light))
-                    Text("behringer").font(.system(size: 9, weight: .medium))
-                }
-                .foregroundStyle(Color(white: 0.7)).frame(width: 60)
-                Spacer(minLength: 0)
-                KeyGroup(model: model, title: "CHANNEL", group: .channel)
-            }
-            HStack(alignment: .bottom, spacing: 12) {
-                (Text("X").font(.system(size: 26, weight: .light, design: .serif)).italic()
-                    + Text(" TOUCH ONE").font(.system(size: 13, weight: .semibold)).kerning(1.5))
-                    .foregroundStyle(Color(white: 0.85))
-                    .padding(.bottom, 10)
-                Spacer(minLength: 0)
-                KeyGroup(model: model, title: "FUNCTION", group: .function)
-            }
-            HStack(alignment: .top, spacing: 10) {
-                HStack(alignment: .top, spacing: 4) {
-                    FaderCell(model: model).frame(width: 92)
-                    MeterView(model: model).padding(.top, 20)
-                }
-                .frame(width: 132, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 10) {
-                    KeyGroup(model: model, title: "TRANSPORT", group: .transportModes)
-                    HStack(spacing: 6) {
-                        ForEach(XTouchOnePanelLayout.keys(in: .transport)) { key in
-                            TransportKey(model: model, key: key, symbol: Self.transportSymbols[key.label] ?? "circle")
-                        }
-                    }
-                    HStack(alignment: .top, spacing: 8) {
-                        VStack(spacing: 16) {
-                            BankView(model: model)
-                            NavigationCluster(model: model)
-                        }
-                        Spacer(minLength: 0)
-                        VStack(alignment: .trailing, spacing: 4) {
-                            if let scrub = XTouchOnePanelLayout.keys(in: .scrub).first {
-                                KeyCell(model: model, key: scrub)
-                            }
-                            JogCell(model: model).frame(width: 232, height: 250)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-        }
-        .padding(.horizontal, 30).padding(.vertical, 18)
-        .frame(width: Self.naturalSize.width, height: Self.naturalSize.height, alignment: .topLeading)
-        .background {
-            RoundedRectangle(cornerRadius: 20)
-                .fill(
-                    LinearGradient(
-                        colors: [Theme.chassisTop, Theme.chassisBottom], startPoint: .top, endPoint: .bottom)
-                )
-                .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
-        }
-        .overlay { RoundedRectangle(cornerRadius: 20).stroke(Theme.stroke) }
-    }
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            Text(mock ? "MOCK DEVICE" : "HARDWARE MIRROR")
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
-                .foregroundStyle(mock ? Theme.value : .green)
-                .padding(.horizontal, 7).padding(.vertical, 3)
-                .background((mock ? Theme.value : Color.green).opacity(0.14), in: Capsule())
-            Spacer()
-            Text(mock ? "拖动推子 / 旋钮、按下按键 = 模拟实体操作" : "≈ 最近的输入 · — 尚未报告")
-                .font(.system(size: 10)).foregroundStyle(.secondary)
-        }
-    }
-
-    static let transportSymbols = [
-        "REW": "backward.fill", "FWD": "forward.fill", "STOP": "stop.fill",
-        "PLAY": "play.fill", "RECORD": "circle.fill",
-    ]
-}
-
 private func selectionStroke(_ selected: Bool, radius: CGFloat = 5) -> some View {
     RoundedRectangle(cornerRadius: radius)
         .stroke(selected ? Theme.selection : Color.black.opacity(0.5), lineWidth: selected ? 1.5 : 1)
-}
-
-struct KeyGroup: View {
-    let model: AppModel
-    let title: String
-    let group: XTouchOnePanelGroup
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Text(title).font(.system(size: 9.5, weight: .bold)).tracking(1.2).foregroundStyle(Color(white: 0.85))
-            HStack(alignment: .top, spacing: 5) {
-                ForEach(XTouchOnePanelLayout.keys(in: group)) { KeyCell(model: model, key: $0) }
-            }
-        }
-        .padding(.horizontal, 6).padding(.top, 4).padding(.bottom, 5)
-        .background(Theme.slot.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
-    }
 }
 
 /// Press, release, selection and the light menu shared by every key shape.
@@ -168,8 +50,8 @@ private struct KeyBehavior: ViewModifier {
 struct KeyCell: View {
     let model: AppModel
     let key: XTouchOnePanelKey
-    var size = CGSize(width: 34, height: 30)
-    var legend: String?
+    var size = CGSize(width: 32, height: 32)
+    var corners = RectangleCornerRadii(topLeading: 7, bottomLeading: 7, bottomTrailing: 7, topTrailing: 7)
     var showsLegend = true
     @State private var pressing = false
 
@@ -180,35 +62,44 @@ struct KeyCell: View {
     var body: some View {
         let color = Theme.led(key.light)
         let label = model.controlLabel(key.button.elementID)
-        VStack(spacing: 3) {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(
-                    lit
-                        ? AnyShapeStyle(
-                            RadialGradient(colors: [.white, color], center: .center, startRadius: 1, endRadius: 22))
-                        : AnyShapeStyle(
-                            LinearGradient(
-                                colors: [Color(white: 0.62), Color(white: 0.42)], startPoint: .top, endPoint: .bottom))
-                )
-                .shadow(color: lit ? color.opacity(0.85) : .clear, radius: 7)
-                .overlay { selectionStroke(model.selection == .key(key.address), radius: 6) }
+        let cap = UnevenRoundedRectangle(cornerRadii: corners)
+        let selected = model.selection == .key(key.address)
+        VStack(spacing: 2) {
+            cap.fill(Color(white: 0.095))
+                .overlay {
+                    cap.fill(
+                        lit
+                            ? AnyShapeStyle(
+                                RadialGradient(
+                                    colors: [.white, color], center: .center, startRadius: 1, endRadius: 17))
+                            : AnyShapeStyle(
+                                LinearGradient(
+                                    colors: [Color(white: 0.60), Color(white: 0.49)], startPoint: .top,
+                                    endPoint: .bottom))
+                    )
+                    .overlay { cap.strokeBorder(lit ? color : Color(white: 0.64), lineWidth: 0.6) }
+                    .shadow(color: lit ? color.opacity(0.85) : .black.opacity(0.8), radius: lit ? 4 : 1)
+                    .padding(3.5)
+                }
+                .overlay {
+                    cap.strokeBorder(selected ? Theme.selection : Color(white: 0.22), lineWidth: selected ? 1.5 : 1)
+                }
                 .overlay(alignment: .bottomLeading) {
-                    if let tag = label?.color { Circle().fill(tag.color).frame(width: 5, height: 5).padding(3) }
+                    if let tag = label?.color { Circle().fill(tag.color).frame(width: 5, height: 5).padding(5) }
                 }
                 .overlay(alignment: .bottomTrailing) {
                     if model.showAddresses {
                         Text("\(key.address)").font(.system(size: 7.5, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(.black.opacity(0.7)).padding(2)
+                            .foregroundStyle(.black.opacity(0.7)).padding(.trailing, 6.5).padding(.bottom, 5.5)
                     }
                 }
                 .frame(width: size.width, height: size.height)
-                .brightness(down ? -0.2 : 0)
+                .brightness(down ? -0.16 : 0)
                 .scaleEffect(down ? 0.94 : 1)
             if showsLegend {
-                Text(label?.name ?? legend ?? key.label).font(.system(size: 7, weight: .semibold)).foregroundStyle(
-                    Color(white: 0.85)
-                )
-                .lineLimit(1).frame(width: size.width + 12)
+                Text(label?.name ?? key.label).font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(Color(white: 0.68))
+                    .lineLimit(1).frame(width: 48, height: 9)
             }
         }
         .modifier(KeyBehavior(model: model, key: key, pressing: $pressing))
@@ -228,21 +119,30 @@ struct TransportKey: View {
         let lit = light == .on || (light == .flash && model.blink)
         let down = pressing || model.console.pressed.contains(key.button.elementID)
         let color = Theme.led(key.light)
-        RoundedRectangle(cornerRadius: 6)
-            .fill(LinearGradient(colors: [Color(white: 0.2), Color(white: 0.1)], startPoint: .top, endPoint: .bottom))
+        let cap = RoundedRectangle(cornerRadius: 7)
+        cap.fill(Color(white: 0.085))
             .overlay {
-                Image(systemName: symbol).font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(lit ? color : Color(white: 0.45))
-                    .shadow(color: lit ? color.opacity(0.9) : .clear, radius: 6)
+                cap.fill(
+                    LinearGradient(
+                        colors: [Color(white: 0.19), Color(white: 0.15), Color(white: 0.18)],
+                        startPoint: .top, endPoint: .bottom)
+                )
+                .overlay { cap.strokeBorder(Color(white: 0.25), lineWidth: 0.7) }
+                .padding(4)
             }
-            .overlay { selectionStroke(model.selection == .key(key.address), radius: 6) }
+            .overlay {
+                Image(systemName: symbol).font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(lit ? color : Color(white: 0.38))
+                    .shadow(color: lit ? color.opacity(0.9) : .clear, radius: 5)
+            }
+            .overlay { selectionStroke(model.selection == .key(key.address), radius: 7) }
             .overlay(alignment: .bottomTrailing) {
                 if model.showAddresses {
                     Text("\(key.address)").font(.system(size: 7.5, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Color(white: 0.6)).padding(3)
+                        .foregroundStyle(Color(white: 0.6)).padding(5)
                 }
             }
-            .frame(width: 73, height: 38)
+            .frame(width: 61, height: 39)
             .brightness(down ? 0.12 : 0)
             .scaleEffect(down ? 0.96 : 1)
             .modifier(KeyBehavior(model: model, key: key, pressing: $pressing))
@@ -252,95 +152,151 @@ struct TransportKey: View {
 
 struct BankView: View {
     let model: AppModel
+
     var body: some View {
         let keys = XTouchOnePanelLayout.keys(in: .bank)
-        VStack(spacing: 4) {
-            Text("FADER BANK").font(.system(size: 8.5, weight: .bold)).tracking(1).foregroundStyle(Color(white: 0.85))
+        VStack(spacing: 0) {
+            legend("FADER BANK")
             pair(keys[0], keys[1])
-            Text("CHANNEL").font(.system(size: 8.5, weight: .bold)).tracking(1).foregroundStyle(Color(white: 0.85))
+            legend("CHANNEL")
             pair(keys[2], keys[3])
         }
-        .padding(8)
-        .background(Theme.slot.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func legend(_ text: String) -> some View {
+        Text(text).font(.system(size: 8, weight: .bold)).tracking(0.45)
+            .foregroundStyle(Color(white: 0.67)).frame(height: 11)
     }
 
     private func pair(_ left: XTouchOnePanelKey, _ right: XTouchOnePanelKey) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: "arrowtriangle.left.fill").font(.system(size: 7)).foregroundStyle(Color(white: 0.8))
-            KeyCell(model: model, key: left, size: CGSize(width: 36, height: 32), showsLegend: false)
-            KeyCell(model: model, key: right, size: CGSize(width: 36, height: 32), showsLegend: false)
-            Image(systemName: "arrowtriangle.right.fill").font(.system(size: 7)).foregroundStyle(Color(white: 0.8))
+        let size = CGSize(width: 36, height: 34)
+        return HStack(spacing: 0) {
+            panelArrow("left")
+            KeyCell(model: model, key: left, size: size, corners: .leftKey, showsLegend: false)
+            Spacer().frame(width: 17)
+            KeyCell(model: model, key: right, size: size, corners: .rightKey, showsLegend: false)
+            panelArrow("right")
         }
     }
 }
 
 struct NavigationCluster: View {
     let model: AppModel
+
     var body: some View {
-        let keys = Dictionary(uniqueKeysWithValues: XTouchOnePanelLayout.keys(in: .navigation).map { ($0.label, $0) })
-        let size = CGSize(width: 34, height: 34)
-        let arrow = { (name: String) in
-            Image(systemName: name).font(.system(size: 7)).foregroundStyle(Color(white: 0.8))
-        }
-        VStack(spacing: 4) {
-            arrow("arrowtriangle.up.fill")
-            KeyCell(model: model, key: keys["UP"]!, size: size, showsLegend: false)
-            HStack(spacing: 4) {
-                arrow("arrowtriangle.left.fill")
-                KeyCell(model: model, key: keys["LEFT"]!, size: size, showsLegend: false)
-                KeyCell(model: model, key: keys["ZOOM"]!, size: size, showsLegend: false)
-                KeyCell(model: model, key: keys["RIGHT"]!, size: size, showsLegend: false)
-                arrow("arrowtriangle.right.fill")
+        let keys = XTouchOnePanelLayout.keys(in: .navigation)
+        let size = CGSize(width: 35, height: 35)
+        ZStack {
+            Circle().strokeBorder(Color(white: 0.54), lineWidth: 1.2).frame(width: 88, height: 88)
+                .allowsHitTesting(false)
+            VStack(spacing: 0) {
+                panelArrow("up")
+                KeyCell(model: model, key: keys[0], size: size, corners: .upKey, showsLegend: false)
+                HStack(spacing: 0) {
+                    panelArrow("left")
+                    KeyCell(model: model, key: keys[1], size: size, corners: .leftKey, showsLegend: false)
+                    Spacer().frame(width: 6)
+                    KeyCell(model: model, key: keys[2], size: size, showsLegend: false)
+                    Spacer().frame(width: 6)
+                    KeyCell(model: model, key: keys[3], size: size, corners: .rightKey, showsLegend: false)
+                    panelArrow("right")
+                }
+                KeyCell(model: model, key: keys[4], size: size, corners: .downKey, showsLegend: false)
+                panelArrow("down")
             }
-            KeyCell(model: model, key: keys["DOWN"]!, size: size, showsLegend: false)
-            arrow("arrowtriangle.down.fill")
+            Image(systemName: "magnifyingglass").font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color(white: 0.55)).offset(x: 29, y: -30)
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
+}
+
+private func panelArrow(_ direction: String) -> some View {
+    Image(systemName: "arrowtriangle.\(direction).fill").font(.system(size: 7))
+        .foregroundStyle(Color(white: 0.65)).frame(width: 10, height: 10)
+        .allowsHitTesting(false).accessibilityHidden(true)
+}
+
+extension RectangleCornerRadii {
+    fileprivate static let leftKey = Self(topLeading: 15, bottomLeading: 15, bottomTrailing: 6, topTrailing: 6)
+    fileprivate static let rightKey = Self(topLeading: 6, bottomLeading: 6, bottomTrailing: 15, topTrailing: 15)
+    fileprivate static let upKey = Self(topLeading: 15, bottomLeading: 6, bottomTrailing: 6, topTrailing: 15)
+    fileprivate static let downKey = Self(topLeading: 6, bottomLeading: 15, bottomTrailing: 15, topTrailing: 6)
 }
 
 /// Twelve seven-segment digits with dots, drawn from the masks last sent, with the printed legends:
 /// two assignment digits, then the 3 + 2 + 2 + 3 counter fields.
 struct SegmentDisplayView: View {
     let model: AppModel
-    private static let fields: [(upper: String, lower: String, digits: Range<Int>)] = [
-        ("", "ASSIGNMENT", 0..<2), ("HOURS", "BARS", 2..<5), ("MINUTES", "BEATS", 5..<7),
-        ("SECONDS", "SUB DIVISION", 7..<9), ("FRAMES", "TICKS", 9..<12),
+    private static let fields: [(upper: String, lower: String, width: CGFloat)] = [
+        ("HOURS", "BARS", 78), ("MINUTES", "BEATS", 38), ("SECONDS", "SUB DIVISION", 58), ("FRAMES", "TICKS", 75),
     ]
 
     var body: some View {
-        let device = model.console.shown
-        let masks = device.segments ?? Array(repeating: 0, count: 12)
-        let dots = device.segmentDots ?? [0, 0]
-        HStack(alignment: .top, spacing: 7) {
-            ForEach(Self.fields, id: \.lower) { field in
-                VStack(spacing: 2) {
-                    Text(field.upper.isEmpty ? " " : field.upper).font(.system(size: 6.5, weight: .semibold))
-                        .foregroundStyle(Color(white: 0.7))
-                    HStack(spacing: 3) {
-                        ForEach(Array(field.digits), id: \.self) { index in
-                            let dot = index < 7 ? dots[0] >> UInt8(index) & 1 : dots[1] >> UInt8(index - 7) & 1
-                            SegmentDigit(mask: masks[index], dot: dot == 1).frame(width: 21, height: 32)
-                        }
+        HStack(spacing: 0) {
+            VStack(spacing: 3) {
+                Color.clear.frame(width: 56, height: 10)
+                digits(0..<2, width: 56)
+                legend("ASSIGNMENT", width: 56, printed: true)
+            }
+            VStack(spacing: 16) {
+                legend("SOLO", width: 34)
+                Capsule().fill(Color(white: 0.14)).frame(width: 6, height: 2)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 60)
+            VStack(spacing: 3) {
+                HStack(spacing: 1) {
+                    ForEach(Self.fields, id: \.upper) { field in
+                        legend(field.upper, width: field.width)
                     }
-                    .padding(.horizontal, 5).padding(.vertical, 5)
-                    .background(Color(red: 0.16, green: 0.09, blue: 0.02), in: RoundedRectangle(cornerRadius: 3))
-                    Text(field.lower).font(.system(size: 6.5, weight: .bold)).foregroundStyle(.black)
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                        .frame(maxWidth: .infinity).padding(.vertical, 1)
-                        .background(Color(white: 0.62), in: RoundedRectangle(cornerRadius: 2))
                 }
-                .fixedSize(horizontal: true, vertical: false)
-                if field.lower == "ASSIGNMENT" {
-                    Text("SOLO").font(.system(size: 6.5, weight: .semibold)).foregroundStyle(Color(white: 0.7))
+                digits(2..<12, width: 252)
+                HStack(spacing: 1) {
+                    ForEach(Self.fields, id: \.lower) { field in
+                        legend(field.lower, width: field.width, printed: true)
+                    }
                 }
             }
         }
-        .padding(.horizontal, 8).padding(.vertical, 6)
-        .background(.black, in: RoundedRectangle(cornerRadius: 6))
-        .overlay { selectionStroke(model.selection == .segments, radius: 6) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(white: 0.078), in: RoundedRectangle(cornerRadius: 5))
+        .overlay { selectionStroke(model.selection == .segments, radius: 5) }
         .contentShape(Rectangle())
         .onTapGesture { model.selection = .segments }
         .accessibilityIdentifier("segments")
+    }
+
+    private func legend(_ text: String, width: CGFloat, printed: Bool = false) -> some View {
+        Text(text).font(.system(size: 7.2, weight: .bold)).tracking(0.1).lineLimit(1)
+            .foregroundStyle(Color(white: printed ? 0.11 : 0.46))
+            .frame(width: width, height: printed ? 11 : 10)
+            .background(printed ? Color(white: 0.49) : .clear, in: RoundedRectangle(cornerRadius: 2))
+    }
+
+    private func digits(_ range: Range<Int>, width: CGFloat) -> some View {
+        let device = model.console.shown
+        let masks = device.segments ?? Array(repeating: 0, count: XTouchOneSegmentFont.digitCount)
+        let dots = device.segmentDots ?? [0, 0]
+        return HStack(spacing: 0) {
+            ForEach(range, id: \.self) { index in
+                let dot = index < 7 ? dots[0] >> UInt8(index) & 1 : dots[1] >> UInt8(index - 7) & 1
+                SegmentDigit(mask: masks[index], dot: dot == 1)
+                    .frame(width: 19, height: 24)
+                    .frame(width: (width - 6) / CGFloat(range.count))
+            }
+        }
+        .frame(width: width, height: 32)
+        .background(
+            LinearGradient(
+                colors: [
+                    Color(red: 0.11, green: 0.065, blue: 0.012),
+                    Color(red: 0.20, green: 0.12, blue: 0.024), Color(red: 0.13, green: 0.074, blue: 0.010),
+                ],
+                startPoint: .top, endPoint: .bottom),
+            in: RoundedRectangle(cornerRadius: 2)
+        )
+        .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(.black.opacity(0.5), lineWidth: 1) }
     }
 }
 
@@ -350,7 +306,10 @@ struct SegmentDigit: View {
 
     var body: some View {
         Canvas { context, size in
-            let w = size.width * 0.78, h = size.height, t = max(2.5, w * 0.16), half = h / 2
+            let w = size.width * 0.78
+            let h = size.height
+            let t = max(2.5, w * 0.16)
+            let half = h / 2
             let bars: [CGRect] = [
                 CGRect(x: t, y: 0, width: w - 2 * t, height: t),  // a
                 CGRect(x: w - t, y: t, width: t, height: half - t * 1.5),  // b
@@ -364,11 +323,12 @@ struct SegmentDigit: View {
                 let on = mask >> UInt8(bit) & 1 == 1
                 context.fill(
                     Path(roundedRect: bar, cornerRadius: t / 2),
-                    with: .color(on ? Theme.ring : Theme.ring.opacity(0.07)))
+                    with: .color(on ? Theme.ring : Theme.ring.opacity(0.045)))
             }
             let point = CGRect(x: size.width - t, y: h - t, width: t, height: t)
-            context.fill(Path(ellipseIn: point), with: .color(dot ? Theme.ring : Theme.ring.opacity(0.07)))
+            context.fill(Path(ellipseIn: point), with: .color(dot ? Theme.ring : Theme.ring.opacity(0.045)))
         }
+        .transformEffect(CGAffineTransform(a: 1, b: 0, c: -0.14, d: 1, tx: 2, ty: 0))
     }
 }
 
@@ -378,13 +338,22 @@ struct LCDView: View {
     var body: some View {
         let lcd = model.console.shown.lcd
         let color = lcd.map { Theme.lcd($0.color) } ?? Color(white: 0.16)
-        let ink = lcd?.color == .black ? Color(white: 0.75) : Color(white: 0.06)
+        let backlight = lcd?.color == .blue ? Color(red: 0.11, green: 0.34, blue: 0.54) : color
+        let lightInk = lcd?.color == .black || lcd?.color == .blue
+        let ink = lightInk ? Color(white: 0.88) : Color(white: 0.06)
         VStack(spacing: 0) {
-            line(lcd?.upper ?? "", inverted: lcd?.invertUpper ?? false, color: color, ink: ink)
-            line(lcd?.lower ?? "", inverted: lcd?.invertLower ?? false, color: color, ink: ink)
+            line(lcd?.upper ?? "", inverted: lcd?.invertUpper ?? false, color: backlight, ink: ink)
+            Rectangle().fill(ink.opacity(0.3)).frame(height: 0.5).background(backlight)
+            line(lcd?.lower ?? "", inverted: lcd?.invertLower ?? false, color: backlight, ink: ink)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 5))
-        .overlay { selectionStroke(model.selection == .lcd, radius: 5) }
+        .overlay {
+            LinearGradient(
+                colors: [.black.opacity(0.2), .clear, .white.opacity(0.08)], startPoint: .top, endPoint: .bottom
+            )
+            .allowsHitTesting(false)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .overlay { selectionStroke(model.selection == .lcd, radius: 3) }
         .contentShape(Rectangle())
         .onTapGesture { model.selection = .lcd }
         .accessibilityIdentifier("lcd")
@@ -392,7 +361,7 @@ struct LCDView: View {
 
     private func line(_ text: String, inverted: Bool, color: Color, ink: Color) -> some View {
         Text(text.padding(toLength: 7, withPad: " ", startingAt: 0))
-            .font(.system(size: 15, weight: .medium, design: .monospaced))
+            .font(.system(size: 12.5, weight: .medium, design: .monospaced))
             .foregroundStyle(inverted ? color : ink)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(inverted ? ink : color)
@@ -405,26 +374,25 @@ struct MeterView: View {
 
     var body: some View {
         let lit = Int((Double(model.console.shown.meter ?? 0) / 127 * 8).rounded())
-        HStack(alignment: .center, spacing: 3) {
-            VStack {
+        HStack(spacing: 2) {
+            VStack(alignment: .trailing) {
                 Text("CLIP")
                 Spacer()
                 Text("SIG")
             }
-            .font(.system(size: 6.5, weight: .semibold)).foregroundStyle(Color(white: 0.75))
-            VStack(spacing: 5) {
+            .font(.system(size: 6.5, weight: .semibold)).foregroundStyle(Color(white: 0.67))
+            .padding(.vertical, 6)
+            VStack(spacing: 8) {
                 ForEach((0..<8).reversed(), id: \.self) { index in
                     let color: Color = index == 7 ? .red : index >= 5 ? Theme.ring : .green
-                    RoundedRectangle(cornerRadius: 1.5).fill(index < lit ? color : Theme.ledOff).frame(
-                        width: 5, height: 11
-                    )
-                    .shadow(color: index < lit ? color.opacity(0.9) : .clear, radius: 3)
+                    Capsule().fill(index < lit ? color : color.opacity(0.17)).frame(width: 4, height: 10)
+                        .shadow(color: index < lit ? color.opacity(0.9) : .clear, radius: 2.5)
                 }
             }
-            .padding(.horizontal, 4).padding(.vertical, 5)
-            .background(.black, in: RoundedRectangle(cornerRadius: 3))
+            .padding(.horizontal, 3).padding(.vertical, 5)
+            .background(Color(white: 0.105), in: Capsule())
         }
-        .frame(height: 140)
+        .frame(height: 147)
         .overlay { if model.selection == .meter { selectionStroke(true, radius: 4).padding(-3) } }
         .contentShape(Rectangle())
         .onTapGesture { model.selection = .meter }
@@ -445,34 +413,32 @@ struct EncoderCell: View {
         let lit = ring.map { Int((Double($0) / 127 * 12).rounded()) } ?? -1
         let down = pushing || (push.map { model.console.pressed.contains($0.button.elementID) } ?? false)
         ZStack {
-            RoundedRectangle(cornerRadius: 14).fill(Theme.slot.opacity(0.6))
+            Circle().fill(Color(white: 0.155))
+                .overlay { Circle().strokeBorder(Color(white: 0.08), lineWidth: 1) }
             ForEach(0..<13, id: \.self) { index in
-                Capsule().fill(index <= lit ? Theme.ring : Theme.ring.opacity(0.1)).frame(width: 3.5, height: 11)
-                    .shadow(color: index <= lit ? Theme.ring.opacity(0.9) : .clear, radius: 3)
-                    .offset(y: -36)
+                Capsule().fill(index <= lit ? Theme.ring : Color(white: 0.115)).frame(width: 3, height: 9)
+                    .shadow(color: index <= lit ? Theme.ring.opacity(0.92) : .clear, radius: 3)
+                    .offset(y: -32)
                     .rotationEffect(.degrees(-135 + 270 * Double(index) / 12))
             }
-            Circle().fill(Color(white: 0.04)).frame(width: 58, height: 58)
+            Circle().fill(Color(white: 0.055)).frame(width: 44, height: 44)
             Circle().fill(
-                AngularGradient(
-                    colors: [
-                        Color(white: 0.3), Color(white: 0.1), Color(white: 0.3), Color(white: 0.1), Color(white: 0.3),
-                    ], center: .center)
+                RadialGradient(
+                    colors: [Color(white: 0.30), Color(white: 0.13), Color(white: 0.08)],
+                    center: .topLeading, startRadius: 0, endRadius: 45)
             )
-            .frame(width: 48, height: 48)
+            .overlay { Circle().strokeBorder(Color(white: 0.27), lineWidth: 0.6) }
+            .frame(width: 38, height: 38)
             .scaleEffect(down ? 0.93 : 1)
-            Capsule().fill(Color(white: 0.9)).frame(width: 2.5, height: 12).offset(y: -15)
+            Capsule().fill(Color(white: 0.42)).frame(width: 2, height: 7).offset(y: -13)
                 .rotationEffect(.degrees(Double(model.console.encoderTicks) * 12))
             if model.showAddresses, let push {
                 Text("\(push.address)").font(.system(size: 7.5, weight: .semibold, design: .monospaced))
                     .foregroundStyle(Color(white: 0.6))
             }
-            Text(ring.map { String($0) } ?? "—").font(.system(size: 9, weight: .medium, design: .monospaced))
-                .foregroundStyle(Theme.value)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(6)
         }
-        .overlay { selectionStroke(model.selection == .encoder, radius: 14) }
-        .contentShape(Rectangle())
+        .overlay { if model.selection == .encoder { Circle().strokeBorder(Theme.selection, lineWidth: 1.5) } }
+        .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { drag in
@@ -500,6 +466,7 @@ struct EncoderCell: View {
         )
         .help("上下拖动转动编码器，原地点按是按压")
         .accessibilityIdentifier("encoder")
+        .accessibilityValue(ring.map { String($0) } ?? "—")
         .modifier(ControlMark(model: model, id: "encoder.turn"))
     }
 }
@@ -511,58 +478,63 @@ struct JogCell: View {
     @State private var carried = 0.0
 
     var body: some View {
-        VStack(spacing: 2) {
-            GeometryReader { geometry in
-                let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
-                ZStack {
-                    Circle().fill(Color(white: 0.05))
-                    Circle().stroke(Color(white: 0.16), lineWidth: 10).padding(5)
-                    Circle().stroke(Color.white, lineWidth: 5).padding(22).shadow(
-                        color: .white.opacity(0.75), radius: 7)
-                    Circle().fill(
-                        RadialGradient(
-                            colors: [Color(white: 0.17), Color(white: 0.05)], center: .center, startRadius: 4,
-                            endRadius: 90)
-                    )
-                    .padding(28)
-                    Circle().fill(
-                        RadialGradient(
-                            colors: [Color(white: 0.02), Color(white: 0.2)], center: .center, startRadius: 4,
-                            endRadius: 22)
-                    )
-                    .frame(width: 40, height: 40).offset(y: -44)
-                    .rotationEffect(.degrees(Double(model.console.jogTicks) * 12))
-                }
-                .contentShape(Circle())
-                .gesture(
-                    DragGesture(minimumDistance: 2)
-                        .onChanged { drag in
-                            model.selection = .jog
-                            let angle = atan2(drag.location.y - center.y, drag.location.x - center.x) * 180 / .pi
-                            defer { lastAngle = angle }
-                            guard let lastAngle else { return }
-                            var delta = angle - lastAngle
-                            if delta > 180 { delta -= 360 } else if delta < -180 { delta += 360 }
-                            carried += delta
-                            while abs(carried) >= 12 {
-                                model.act(.jog(clockwise: carried > 0))
-                                carried += carried > 0 ? -12 : 12
-                            }
-                        }
-                        .onEnded { _ in
-                            lastAngle = nil
-                            carried = 0
-                        }
+        GeometryReader { geometry in
+            let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            ZStack {
+                Circle().fill(Color(white: 0.075))
+                Circle().strokeBorder(Color(white: 0.16), lineWidth: 4).padding(3)
+                Circle().fill(
+                    AngularGradient(
+                        colors: [
+                            Color(white: 0.55), Color(white: 0.29), Color(white: 0.88), Color(white: 0.51),
+                            Color(white: 0.97), Color(white: 0.36), Color(white: 0.55),
+                        ], center: .center)
+                ).padding(9)
+                Circle().strokeBorder(Color(white: 0.96), lineWidth: 3.5).padding(14)
+                    .shadow(color: .white.opacity(0.8), radius: 4)
+                Circle().fill(
+                    RadialGradient(
+                        colors: [Color(white: 0.17), Color(white: 0.14), Color(white: 0.09)],
+                        center: .center, startRadius: 7, endRadius: 82)
                 )
-                .onTapGesture { model.selection = .jog }
+                .overlay { Circle().strokeBorder(Color(white: 0.66), lineWidth: 0.7) }
+                .padding(20)
+                Circle().fill(
+                    RadialGradient(
+                        colors: [Color(white: 0.25), Color(white: 0.13), Color(white: 0.095)],
+                        center: UnitPoint(x: 0.53, y: 0.78), startRadius: 0, endRadius: 24)
+                )
+                .overlay { Circle().strokeBorder(.black.opacity(0.35), lineWidth: 1) }
+                .frame(width: 42, height: 42).offset(y: -34)
+                .rotationEffect(.degrees(Double(model.console.jogTicks) * 12))
             }
-            .aspectRatio(1, contentMode: .fit)
-            Text("\(model.console.jogTicks)").font(.system(size: 9, weight: .medium, design: .monospaced))
-                .foregroundStyle(Theme.value)
+            .overlay { if model.selection == .jog { Circle().strokeBorder(Theme.selection, lineWidth: 1.5) } }
+            .contentShape(Circle())
+            .gesture(
+                DragGesture(minimumDistance: 2)
+                    .onChanged { drag in
+                        model.selection = .jog
+                        let angle = atan2(drag.location.y - center.y, drag.location.x - center.x) * 180 / .pi
+                        defer { lastAngle = angle }
+                        guard let lastAngle else { return }
+                        var delta = angle - lastAngle
+                        if delta > 180 { delta -= 360 } else if delta < -180 { delta += 360 }
+                        carried += delta
+                        while abs(carried) >= 12 {
+                            model.act(.jog(clockwise: carried > 0))
+                            carried += carried > 0 ? -12 : 12
+                        }
+                    }
+                    .onEnded { _ in
+                        lastAngle = nil
+                        carried = 0
+                    }
+            )
+            .onTapGesture { model.selection = .jog }
         }
-        .overlay { if model.selection == .jog { selectionStroke(true, radius: 8).padding(-2) } }
         .help("绕圆心拖动转动拨轮")
         .accessibilityIdentifier("jog")
+        .accessibilityValue("\(model.console.jogTicks)")
         .modifier(ControlMark(model: model, id: "jog"))
     }
 }
@@ -572,104 +544,111 @@ struct JogCell: View {
 struct FaderCell: View {
     let model: AppModel
     @State private var dragging = false
-    private let travel: CGFloat = 330
-    private let cap: CGFloat = 52
+    private let travel: CGFloat = 286
+    private let cap: CGFloat = 64
     /// Printed marks and where they sit along the travel, top to bottom.
     private static let marks: [(String, CGFloat)] = [
-        ("10", 0), ("5", 0.115), ("0", 0.23), ("5", 0.345), ("10", 0.46), ("20", 0.575), ("30", 0.675),
-        ("40", 0.765), ("50", 0.845), ("60", 0.92), ("∞", 1),
+        ("10", 0), ("5", 0.125), ("0", 0.25), ("−5", 0.375), ("−10", 0.5), ("−20", 0.625), ("−30", 0.75),
+        ("−40", 0.8125), ("−50", 0.875), ("−60", 0.9375), ("−∞", 1),
     ]
 
     var body: some View {
         let position = model.console.faderPosition
         let touched = model.console.faderTouched == true
-        VStack(spacing: 3) {
-            ZStack(alignment: .top) {
-                scale
-                RoundedRectangle(cornerRadius: 2).fill(.black).frame(width: 6, height: travel + cap)
-                if let position {
-                    capView(known: true, touched: touched).offset(y: offset(for: position))
-                }
-                if let target = model.console.faderGhostPosition {
-                    capView(known: false, touched: false)
-                        .offset(y: offset(for: target))
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityIdentifier("fader.ghost")
-                        .accessibilityLabel(
-                            model.console.sentFaderTarget == target ? "已发送目标 \(target)" : "召回目标 \(target)")
-                }
+        ZStack(alignment: .top) {
+            scale
+            track
+            if let position {
+                capView(known: true, touched: touched).offset(y: offset(for: position))
             }
-            .frame(width: 92, height: travel + cap)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
-                        if !dragging {
-                            dragging = true
-                            model.selection = .fader
-                            if model.link == .mock { model.act(.touch(true)) }
-                        }
-                        let fraction = 1 - (drag.location.y - cap / 2) / travel
-                        let value = UInt8(max(0, min(127, (fraction * 127).rounded())))
-                        if model.link == .mock {
-                            if value != model.console.faderPosition { model.act(.fader(value)) }
-                        } else if abs(drag.translation.height) >= 2 {
-                            model.recallTarget = Double(value)
-                        }
-                    }
-                    .onEnded { _ in
-                        if model.link == .mock { model.act(.touch(false)) }
-                        dragging = false
-                    })
-            HStack(spacing: 4) {
-                Image(systemName: "hand.raised.fill").font(.system(size: 8)).foregroundStyle(Theme.touch)
-                    .opacity(touched ? 1 : 0)
-                    .accessibilityHidden(!touched)
-                Text(position.map { String($0) } ?? "—").font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundStyle(touched ? Theme.touch : Theme.value)
+            if let target = model.console.faderGhostPosition {
+                capView(known: false, touched: false)
+                    .offset(y: offset(for: target))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityIdentifier("fader.ghost")
+                    .accessibilityLabel(
+                        model.console.sentFaderTarget == target ? "已发送目标 \(target)" : "召回目标 \(target)")
             }
         }
-        .overlay { if model.selection == .fader { selectionStroke(true, radius: 8).padding(-3) } }
+        .frame(width: 70, height: travel + cap)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { drag in
+                    if !dragging {
+                        dragging = true
+                        model.selection = .fader
+                        if model.link == .mock { model.act(.touch(true)) }
+                    }
+                    let fraction = 1 - (drag.location.y - cap / 2) / travel
+                    let value = UInt8(max(0, min(127, (fraction * 127).rounded())))
+                    if model.link == .mock {
+                        if value != model.console.faderPosition { model.act(.fader(value)) }
+                    } else if abs(drag.translation.height) >= 2 {
+                        model.recallTarget = Double(value)
+                    }
+                }
+                .onEnded { _ in
+                    if model.link == .mock { model.act(.touch(false)) }
+                    dragging = false
+                }
+        )
+        .overlay { if model.selection == .fader { selectionStroke(true, radius: 7).padding(.trailing, 13) } }
         .help(model.link == .mock ? "拖动模拟推子" : "拖动编辑召回目标，点击「发送位置」提交")
         .accessibilityIdentifier("fader")
+        .accessibilityValue(position.map { String($0) } ?? "—")
         .modifier(ControlMark(model: model, id: "fader"))
     }
 
     private func offset(for position: UInt8) -> CGFloat { travel * (1 - CGFloat(position) / 127) }
 
+    private var track: some View {
+        Capsule().fill(Color(white: 0.055))
+            .overlay { Capsule().strokeBorder(Color(white: 0.26), lineWidth: 0.7) }
+            .frame(width: 5, height: travel + 31).padding(.top, 16)
+    }
+
     /// Long ticks with numbers on the left of the slot, fine ticks between them on both sides.
     private var scale: some View {
         Canvas { context, size in
-            let middle = size.width / 2, top = cap / 2
-            let ink = GraphicsContext.Shading.color(Color(white: 0.82))
+            let middle = size.width / 2
+            let top = cap / 2
+            let ink = GraphicsContext.Shading.color(Color(white: 0.57))
+            let unity = top + travel * 0.25
+            for offset: CGFloat in [-31, 5] {
+                context.stroke(
+                    Path(
+                        roundedRect: CGRect(x: middle - 19, y: unity + offset, width: 38, height: 26), cornerRadius: 3),
+                    with: .color(Color(white: 0.45)), lineWidth: 0.8)
+            }
             for (index, mark) in Self.marks.enumerated() {
                 let y = top + travel * mark.1
                 for side: CGFloat in [-1, 1] {
                     context.fill(
-                        Path(CGRect(x: middle + side * 8 - (side < 0 ? 16 : 0), y: y - 0.5, width: 16, height: 1)),
+                        Path(CGRect(x: middle + side * 7 - (side < 0 ? 13 : 0), y: y - 0.5, width: 13, height: 1)),
                         with: ink)
                 }
                 context.draw(
-                    Text(mark.0).font(.system(size: 7.5, weight: .medium)).foregroundColor(Color(white: 0.82)),
-                    at: CGPoint(x: middle - 33, y: y), anchor: .center)
+                    Text(mark.0).font(.system(size: 6.5, weight: .medium)).foregroundColor(Color(white: 0.66)),
+                    at: CGPoint(x: middle - 20, y: y), anchor: .trailing)
                 guard index + 1 < Self.marks.count else { continue }
                 let next = top + travel * Self.marks[index + 1].1
-                for step in 1..<4 {
-                    let minor = y + (next - y) * CGFloat(step) / 4
+                for step in 1..<5 {
+                    let minor = y + (next - y) * CGFloat(step) / 5
                     for side: CGFloat in [-1, 1] {
                         context.fill(
                             Path(
                                 CGRect(
-                                    x: middle + side * 8 - (side < 0 ? 9 : 0), y: minor - 0.25, width: 9, height: 0.5)),
-                            with: .color(Color(white: 0.55)))
+                                    x: middle + side * 10 - (side < 0 ? 10 : 0), y: minor - 0.3, width: 10,
+                                    height: 0.6)), with: .color(Color(white: 0.45)))
                     }
                 }
             }
         }
-        .frame(width: 92, height: travel + cap)
+        .frame(width: 70, height: travel + cap)
     }
 
-    /// A metallic cap with a centre line; dashed and hollow while the position is unknown.
+    /// A metallic cap for the reported position and a dashed outline for the recall target.
     private func capView(known: Bool, touched: Bool) -> some View {
         RoundedRectangle(cornerRadius: 4)
             .fill(
@@ -692,7 +671,7 @@ struct FaderCell: View {
                         style: StrokeStyle(lineWidth: touched ? 2.5 : 1, dash: known ? [] : [4, 3]))
             }
             .shadow(color: .black.opacity(known ? 0.6 : 0), radius: 3, y: 2)
-            .frame(width: 30, height: cap)
+            .frame(width: 37, height: cap)
     }
 }
 

@@ -142,11 +142,11 @@ private struct PanelSilkscreen: View {
                 Text("X").font(.system(size: 34, weight: .bold, design: .serif)).italic()
                 + Text("TOUCH ONE").font(.system(size: 13, weight: .semibold)).tracking(1.5)
             context.draw(brand.foregroundColor(ink), at: CGPoint(x: 33, y: 243), anchor: .leading)
-            context.draw(
-                Text("UNIVERSAL CONTROL SURFACE").font(.system(size: 14, weight: .semibold).width(.expanded)).tracking(
-                    2.3
-                )
-                .foregroundColor(ink), at: CGPoint(x: 137, y: 61), anchor: .leading)
+            let title = Text("UNIVERSAL CONTROL SURFACE")
+                .font(.system(size: 14, weight: .semibold).width(.expanded))
+                .tracking(2.3)
+                .foregroundColor(ink)
+            context.draw(title, at: CGPoint(x: 137, y: 61), anchor: .leading)
             for (label, x, y) in [("CHANNEL", 399.5, 156.0), ("FUNCTION", 346, 223), ("TRANSPORT", 319, 290)] {
                 context.draw(
                     Text(label).font(.system(size: 10, weight: .bold)).tracking(0.65).foregroundColor(ink),

@@ -43,6 +43,7 @@ private struct KeyBehavior: ViewModifier {
             .accessibilityValue(light == .on ? "点亮" : light == .flash ? "闪烁" : "熄灭")
             .accessibilityAddTraits(.isButton)
             .help("操作 B\(key.address) · \(key.label)")
+            .opacity(model.panelOpacity(for: key.button.elementID))
     }
 }
 
@@ -103,7 +104,6 @@ struct KeyCell: View {
             }
         }
         .modifier(KeyBehavior(model: model, key: key, pressing: $pressing))
-        .opacity(model.panelOpacity(for: key.button.elementID))
     }
 }
 
@@ -146,7 +146,6 @@ struct TransportKey: View {
             .brightness(down ? 0.12 : 0)
             .scaleEffect(down ? 0.96 : 1)
             .modifier(KeyBehavior(model: model, key: key, pressing: $pressing))
-            .opacity(model.panelOpacity(for: key.button.elementID))
     }
 }
 
@@ -228,16 +227,19 @@ extension RectangleCornerRadii {
 /// two assignment digits, then the 3 + 2 + 2 + 3 counter fields.
 struct SegmentDisplayView: View {
     let model: AppModel
+    private static let assignmentWidth: CGFloat = 56
+    private static let counterWidth: CGFloat = 252
     private static let fields: [(upper: String, lower: String, width: CGFloat)] = [
         ("HOURS", "BARS", 78), ("MINUTES", "BEATS", 38), ("SECONDS", "SUB DIVISION", 58), ("FRAMES", "TICKS", 75),
     ]
 
     var body: some View {
+        let assignmentEnd = XTouchOneSegmentFont.assignmentDigits
         HStack(spacing: 0) {
             VStack(spacing: 3) {
-                Color.clear.frame(width: 56, height: 10)
-                digits(0..<2, width: 56)
-                legend("ASSIGNMENT", width: 56, printed: true)
+                Color.clear.frame(width: Self.assignmentWidth, height: 10)
+                digits(0..<assignmentEnd, width: Self.assignmentWidth)
+                legend("ASSIGNMENT", width: Self.assignmentWidth, printed: true)
             }
             VStack(spacing: 16) {
                 legend("SOLO", width: 34)
@@ -251,7 +253,7 @@ struct SegmentDisplayView: View {
                         legend(field.upper, width: field.width)
                     }
                 }
-                digits(2..<12, width: 252)
+                digits(assignmentEnd..<XTouchOneSegmentFont.digitCount, width: Self.counterWidth)
                 HStack(spacing: 1) {
                     ForEach(Self.fields, id: \.lower) { field in
                         legend(field.lower, width: field.width, printed: true)

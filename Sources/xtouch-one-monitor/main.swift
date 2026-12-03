@@ -22,7 +22,7 @@ let usage = """
                                 segments <24 hex digits> [<dots-low-hex> <dots-high-hex>]
       xtouch-one-monitor session --source simulation --mode <mode> --channel <1-16>
       xtouch-one-monitor session --source hardware   --mode <mode> --channel <1-16>
-                                 --input <unique-id> [--output <unique-id> --write]
+                                 --input <unique-id> [--output <unique-id> --write [--allow-recall]]
 
     list, probe and record never send. probe observes for 10 seconds by default.
     show requires both endpoints with --write and sends one display message.

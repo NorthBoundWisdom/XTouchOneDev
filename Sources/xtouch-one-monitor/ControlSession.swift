@@ -79,6 +79,7 @@ private struct Status: Encodable {
     let displayWrite: Bool
     let pendingDisplayTargets: [String]
     let faderPosition: UInt8?
+    let faderRecall: Bool
     let faderTouched: Bool?
     let pressed: [String]
     let cursor: Int
@@ -126,13 +127,15 @@ private final class ControlSession {
     private let inputID: Int32?
     private let outputID: Int32?
     private let outputDeviceID: Int32?
+    private let allowRecall: Bool
     private var monitor: XTouchOneMIDISourceMonitor?
     private var output: XTouchOneMIDIOutput?
     private var eventError: (any Error)?
     private let start = ProcessInfo.processInfo.systemUptime
     private var stopped = false
 
-    init(selection: Selection, inputID: Int32?, outputID: Int32?) throws {
+    init(selection: Selection, inputID: Int32?, outputID: Int32?, allowRecall: Bool) throws {
+        self.allowRecall = allowRecall
         self.inputID = inputID
         self.outputID = outputID
         if let outputID {
@@ -152,7 +155,7 @@ private final class ControlSession {
             link: mock ? .mock : .hardware, profile: selection.profile,
             displayRate: mock ? .unlimited : XTouchOneConsole.hardwareDisplayRate,
             outputPolicy: mock || outputID != nil ? .write : .observe,
-            mechanismPolicy: mock ? .localRecall : .disabled, demoLinks: false)
+            mechanismPolicy: allowRecall ? .localRecall : .disabled, demoLinks: false)
         if let outputID {
             output = try XTouchOneMIDIOutput(destinationUniqueID: outputID, clientName: "xtouch-one-session")
         }
@@ -202,10 +205,12 @@ private final class ControlSession {
     private func pump() throws {
         if output?.isCurrent == false { withdrawHardwareOutput() }
         guard !console.session.queuedDisplayTargets.isEmpty else { return }
-        let monitor = monitor
-        let output = output
-        try console.pump(at: now) { bytes in
-            guard monitor?.isCurrent == true, let output else {
+        try console.pump(at: now, write: transport)
+    }
+
+    private var transport: ([UInt8]) -> FeedbackAttemptResult {
+        { [monitor, output] bytes in
+            guard monitor?.isCurrent == true, let output, output.isCurrent else {
                 return .notAttempted(reason: "endpoint unavailable")
             }
             do {
@@ -257,7 +262,7 @@ private final class ControlSession {
                     generation: session.generation, connected: session.isConnected,
                     inputID: inputID, outputID: outputID, displayWrite: displayAvailable,
                     pendingDisplayTargets: session.queuedDisplayTargets, faderPosition: console.faderPosition,
-                    faderTouched: console.faderTouched, pressed: console.pressed.sorted(), cursor: cursor),
+                    faderRecall: allowRecall && displayAvailable, faderTouched: console.faderTouched, pressed: console.pressed.sorted(), cursor: cursor),
                 to: command.id)
         case "events":
             guard (0...cursor).contains(command.after) else {
@@ -285,12 +290,22 @@ private final class ControlSession {
             try console.operate(parseAction(command.args), at: now)
             try reply(["state": "applied"], to: command.id)
         case "recall":
-            guard console.link == .mock else { throw ControlError.simulationOnly }
-            guard command.args.count == 1, let position = UInt8(command.args[0]), position < 128 else {
-                throw ControlError.invalidArguments("recall expects a simulated target from 0 to 127")
+            guard allowRecall else { throw ControlError.simulationOnly }
+            let expectedCount = console.link == .mock ? 1 : 2
+            guard command.args.count == expectedCount, let position = UInt8(command.args[0]), position < 128 else {
+                throw ControlError.invalidArguments("recall requires a 0 to 127 target and, on hardware, a generation")
             }
-            switch try console.recallFader(to: position, at: now) {
-            case .send: try reply(["state": "applied"], to: command.id)
+            if console.link == .hardware {
+                guard displayAvailable, UInt64(command.args[1]) == console.session.generation else {
+                    throw ControlError.recallRefused("endpoint or generation changed")
+                }
+            }
+            switch try console.recallFader(to: position, at: now, write: transport) {
+            case .send:
+                guard case .accepted? = console.log.last?.result else {
+                    throw ControlError.recallRefused("motor write was not accepted")
+                }
+                try reply(["state": "applied"], to: command.id)
             case .refused(let reason): throw ControlError.recallRefused(String(describing: reason))
             }
         case "quit":
@@ -390,14 +405,14 @@ private func parseAction(_ args: [String]) throws -> XTouchOnePanelAction {
 func runControlSession(_ arguments: [String]) throws {
     let (options, flags, rest) = parse(
         arguments, options: ["--input", "--output", "--mode", "--channel", "--source"],
-        flags: ["--write"])
+        flags: ["--write", "--allow-recall"])
     guard rest.isEmpty else { fail(usage) }
     let selection = Selection(options)
     if selection.source == .simulation {
         guard options["--input"] == nil, options["--output"] == nil, flags.isEmpty else {
             fail("a simulation session takes no MIDI endpoints or --write")
         }
-        try ControlSession(selection: selection, inputID: nil, outputID: nil).run()
+        try ControlSession(selection: selection, inputID: nil, outputID: nil, allowRecall: true).run()
     } else {
         let inputID = endpointID(options, "--input")
         let outputID: Int32?
@@ -407,7 +422,9 @@ func runControlSession(_ arguments: [String]) throws {
             guard options["--output"] == nil else { fail("--output requires --write") }
             outputID = nil
         }
-        try ControlSession(selection: selection, inputID: inputID, outputID: outputID).run()
+        let allowRecall = flags.contains("--allow-recall")
+        guard !allowRecall || outputID != nil else { fail("--allow-recall requires --write and --output") }
+        try ControlSession(selection: selection, inputID: inputID, outputID: outputID, allowRecall: allowRecall).run()
     }
 }
 #endif

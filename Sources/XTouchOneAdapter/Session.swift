@@ -80,6 +80,7 @@ public struct XTouchOneSession: Sendable {
 
     let faderRateHz: Int
     var faderProtection = FaderProtection()
+    var initialReleaseConfirmed = false
 
     var grants: Set<XTouchOneOrigin> = []
     var queue: FeedbackQueue<String, XTouchOneDisplayPlan>
@@ -155,7 +156,10 @@ public struct XTouchOneSession: Sendable {
                 evidence: .deviceReport, context: context, endpoint: endpoint,
                 source: source, at: at)
         }
-        if fact == .faderContact, input.kind == .contactBegan { faderProtection.touchBegan() }
+        if fact == .faderContact {
+            initialReleaseConfirmed = false
+            if input.kind == .contactBegan { faderProtection.touchBegan() }
+        }
         return .event(event)
     }
 
@@ -210,6 +214,7 @@ public struct XTouchOneSession: Sendable {
         inputEndpoint = nextInput
         scope = ContextScope(source: source, context: nextContext, endpoint: nextOutput)
         faderProtection = FaderProtection()
+        initialReleaseConfirmed = false
         observations.removeAll()
         requests.clear()
         latestIssued.removeAll()

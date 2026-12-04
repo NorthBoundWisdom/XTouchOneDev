@@ -80,6 +80,7 @@ private struct Status: Encodable {
     let pendingDisplayTargets: [String]
     let faderPosition: UInt8?
     let faderRecall: Bool
+    let faderRecallReady: Bool
     let faderTouched: Bool?
     let pressed: [String]
     let cursor: Int
@@ -262,7 +263,8 @@ private final class ControlSession {
                     generation: session.generation, connected: session.isConnected,
                     inputID: inputID, outputID: outputID, displayWrite: displayAvailable,
                     pendingDisplayTargets: session.queuedDisplayTargets, faderPosition: console.faderPosition,
-                    faderRecall: allowRecall && displayAvailable, faderTouched: console.faderTouched, pressed: console.pressed.sorted(), cursor: cursor),
+                    faderRecall: allowRecall && displayAvailable,
+                    faderRecallReady: displayAvailable && session.faderRecallReady, faderTouched: console.faderTouched, pressed: console.pressed.sorted(), cursor: cursor),
                 to: command.id)
         case "events":
             guard (0...cursor).contains(command.after) else {
@@ -289,6 +291,12 @@ private final class ControlSession {
             guard console.link == .mock else { throw ControlError.simulationOnly }
             try console.operate(parseAction(command.args), at: now)
             try reply(["state": "applied"], to: command.id)
+        case "confirm-fader-released":
+            guard allowRecall, displayAvailable, command.args.count == 1,
+                let generation = UInt64(command.args[0]),
+                console.confirmInitialFaderRelease(generation: generation)
+            else { throw ControlError.recallRefused("motor output unavailable or generation changed") }
+            try reply(["state": "confirmed"], to: command.id)
         case "recall":
             guard allowRecall else { throw ControlError.simulationOnly }
             let expectedCount = console.link == .mock ? 1 : 2

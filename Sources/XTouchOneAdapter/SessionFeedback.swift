@@ -112,18 +112,30 @@ extension XTouchOneSession {
         return .send(issue(plan))
     }
 
+    /// The operator may confirm the initial release when opening a local motor-enabled connection.
+    /// The confirmation carries no device observation and expires with the route.
+    public mutating func confirmInitialFaderRelease(generation expected: UInt64) -> Bool {
+        guard isConnected, generation == expected, outputPolicy == .write, mechanismPolicy == .localRecall else {
+            return false
+        }
+        initialReleaseConfirmed = observations[.faderContact] == nil
+        return true
+    }
+
+    public var faderRecallReady: Bool {
+        guard isConnected, outputPolicy == .write, mechanismPolicy == .localRecall else { return false }
+        return observations[.faderContact]?.value == .flag(false) || initialReleaseConfirmed
+    }
+
     /// Moves the motor fader on an explicit local operator action. No remote path reaches this call.
-    /// It needs a released-touch report from the current generation; an unknown or touched fader is refused.
     /// Supply the same monotonic time base as completion, or omit it to use elapsed clock time.
     public mutating func recallFader(to position: UInt8, at instant: Double? = nil) throws -> XTouchOneRecallOutcome {
         guard isConnected else { return .refused(.notConnected) }
         guard outputPolicy == .write else { return .refused(.observeOnly) }
         guard mechanismPolicy == .localRecall else { return .refused(.mechanismDisabled) }
         guard position < 0x80 else { return .refused(.invalidPosition) }
-        switch observations[.faderContact]?.value {
-        case .flag(false): break
-        case .flag(true): return .refused(.touched)
-        default: return .refused(.contactUnknown)
+        guard faderRecallReady else {
+            return .refused(observations[.faderContact]?.value == .flag(true) ? .touched : .contactUnknown)
         }
         if let instant, !instant.isFinite { throw XTouchOneMIDIError.invalidRecallTime }
         let target = Int(position)
@@ -234,7 +246,7 @@ extension XTouchOneSession {
             else {
                 return .rejected(reason: "not-a-fader-target")
             }
-            guard observations[.faderContact]?.value == .flag(false) else {
+            guard faderRecallReady else {
                 return .rejected(reason: "fader-not-released")
             }
             guard faderProtection.isActive(plan.reference) else { return .rejected(reason: "recall-cancelled-by-touch") }

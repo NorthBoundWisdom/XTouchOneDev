@@ -52,6 +52,32 @@ struct RecallTests {
         #expect(send.plan.origin == .local && send.plan.deliveryMode == .direct)
     }
 
+    @Test func initialLocalConfirmationIsScopedAndNeverOverridesTouch() throws {
+        var session = try makeSession()
+        let generation = session.generation
+        #expect(!session.faderRecallReady)
+        let confirmed = session.confirmInitialFaderRelease(generation: generation)
+        #expect(confirmed)
+        #expect(session.faderRecallReady)
+        #expect(try session.observation(of: .faderContact, at: 0).state == .unknown)
+        guard case .send(let first) = try session.recallFader(to: 0, at: 0) else {
+            Issue.record("the first program target should be permitted without a touch event")
+            return
+        }
+        #expect(session.preflight(first) == .permitted)
+        _ = try session.receive([0x91, 110, 127], at: 1)
+        let confirmedWhileTouched = session.confirmInitialFaderRelease(generation: generation)
+        #expect(confirmedWhileTouched)
+        #expect(!session.faderRecallReady && session.preflight(first) != .permitted)
+        _ = try session.receive([0x91, 110, 0], at: 2)
+        #expect(session.faderRecallReady && session.preflight(first) != .permitted)
+        try session.detach()
+        try session.attach(route)
+        let stale = session.confirmInitialFaderRelease(generation: generation)
+        #expect(!stale)
+        #expect(!session.faderRecallReady)
+    }
+
     @Test func aTouchOrLifecycleChangeAfterIssueStopsTheRecallAtTheGate() throws {
         var session = try makeSession()
         try release(&session)

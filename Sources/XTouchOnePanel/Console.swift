@@ -307,6 +307,10 @@ public struct XTouchOneConsole: Sendable {
         for send in try session.drainDisplay(at: at) { try deliver(send, at: at, write: write) }
     }
 
+    public mutating func confirmInitialFaderRelease(generation: UInt64) -> Bool {
+        session.confirmInitialFaderRelease(generation: generation)
+    }
+
     /// The explicit local recall. Refusals are logged and returned.
     @discardableResult
     public mutating func recallFader(

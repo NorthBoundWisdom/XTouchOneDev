@@ -65,7 +65,8 @@ public struct XTouchOneConsole: Sendable {
     public init(
         link: Link, profile: XTouchOneMIDIProfile, displayRate: FeedbackQueueRate,
         outputPolicy: XTouchOneOutputPolicy, mechanismPolicy: XTouchOneMechanismPolicy,
-        demoLinks: Bool = true, workspace: XTouchOneWorkspace? = nil, faderTarget: UInt8 = 64
+        demoLinks: Bool = true, workspace: XTouchOneWorkspace? = nil, faderTarget: UInt8 = 64,
+        faderRateHz: Int = 10
     ) throws {
         self.link = link
         self.demoLinks = demoLinks
@@ -74,7 +75,7 @@ public struct XTouchOneConsole: Sendable {
         session = try XTouchOneSession(
             source: link == .mock ? .simulation : .hardware, profile: profile,
             displayRate: displayRate, outputPolicy: outputPolicy,
-            mechanismPolicy: mechanismPolicy)
+            mechanismPolicy: mechanismPolicy, faderRateHz: faderRateHz)
         session.grantDisplay(to: .local)
         shown = XTouchOneSimulatedDevice(mode: profile.mode, channel: profile.channel)
         if link == .mock { try session.attach(Self.mockRoute) }
@@ -312,8 +313,9 @@ public struct XTouchOneConsole: Sendable {
         to position: UInt8, at: Double,
         write: (([UInt8]) -> FeedbackAttemptResult)? = nil
     ) throws -> XTouchOneRecallOutcome {
-        let outcome = try session.recallFader(to: position)
+        let outcome = try session.recallFader(to: position, at: at)
         switch outcome {
+        case .suppressed(let reason): note("recall suppressed: \(reason.rawValue)", at: at)
         case .refused(let refusal): note("recall refused: \(refusal)", at: at)
         case .send(let send):
             let receipt = try deliver(send, at: at, write: write)

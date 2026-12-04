@@ -37,11 +37,16 @@ public enum XTouchOneRecallRefusal: Equatable, Sendable {
     case notConnected, observeOnly, mechanismDisabled, invalidPosition
     /// No touch report has arrived in this generation, so a hand may be on the fader.
     case contactUnknown
-    case touched
+    case touched, rateLimited, recallPending
+}
+
+public enum XTouchOneRecallSuppression: String, Equatable, Sendable {
+    case duplicateTarget, withinDeadband, withinHysteresis
 }
 
 public enum XTouchOneRecallOutcome: Equatable, Sendable {
     case send(XTouchOneSend)
+    case suppressed(XTouchOneRecallSuppression)
     case refused(XTouchOneRecallRefusal)
 }
 
@@ -109,7 +114,8 @@ extension XTouchOneSession {
 
     /// Moves the motor fader on an explicit local operator action. No remote path reaches this call.
     /// It needs a released-touch report from the current generation; an unknown or touched fader is refused.
-    public mutating func recallFader(to position: UInt8) throws -> XTouchOneRecallOutcome {
+    /// Supply the same monotonic time base as completion, or omit it to use elapsed clock time.
+    public mutating func recallFader(to position: UInt8, at instant: Double? = nil) throws -> XTouchOneRecallOutcome {
         guard isConnected else { return .refused(.notConnected) }
         guard outputPolicy == .write else { return .refused(.observeOnly) }
         guard mechanismPolicy == .localRecall else { return .refused(.mechanismDisabled) }
@@ -119,12 +125,21 @@ extension XTouchOneSession {
         case .flag(true): return .refused(.touched)
         default: return .refused(.contactUnknown)
         }
+        if let instant, !instant.isFinite { throw XTouchOneMIDIError.invalidRecallTime }
+        let target = Int(position)
+        if let reason = faderProtection.suppression(for: target, observed: observedFaderPosition) {
+            return .suppressed(reason)
+        }
+        if let refusal = faderProtection.refusal(at: instant, rateHz: faderRateHz) { return .refused(refusal) }
         let bytes = [0xB0 | (profile.channel - 1), Address.fader, position]
-        return .send(
-            issue(
-                try makePlan(
-                    bytes, target: Element.fader, origin: .local, delivery: .direct,
-                    classification: .mechanism)))
+        let plan = try makePlan(bytes, target: Element.fader, origin: .local, delivery: .direct, classification: .mechanism)
+        faderProtection.issue(reference: plan.reference, target: target, observed: observedFaderPosition)
+        return .send(issue(plan))
+    }
+
+    private var observedFaderPosition: Int? {
+        guard case .number(let value) = observations[.faderPosition]?.value else { return nil }
+        return Int(value)
     }
 
     /// The final gate, evaluated against the session as it is now. Only an issued, uncompleted send can pass.
@@ -156,9 +171,13 @@ extension XTouchOneSession {
         inFlight.removeValue(forKey: plan.reference)
         if plan.classification == .mechanism {
             // The motor may have moved. Only a new device report says where the fader is.
-            if current, result.hasTransportAttempt { observations[.faderPosition] = nil }
+            let active = current && faderProtection.isActive(plan.reference)
+            if current {
+                faderProtection.complete(reference: plan.reference, target: Int(plan.payload[2]), result: result, at: instant)
+                if active, result.hasTransportAttempt { observations[.faderPosition] = nil }
+            }
             return XTouchOneReceipt(
-                fact: fact, creditedToCurrentScope: current && result.successfulSend,
+                fact: fact, creditedToCurrentScope: active && result.successfulSend,
                 evidence: evidence)
         }
 
@@ -217,6 +236,10 @@ extension XTouchOneSession {
             }
             guard observations[.faderContact]?.value == .flag(false) else {
                 return .rejected(reason: "fader-not-released")
+            }
+            guard faderProtection.isActive(plan.reference) else { return .rejected(reason: "recall-cancelled-by-touch") }
+            if let reason = faderProtection.suppression(for: Int(plan.payload[2]), observed: observedFaderPosition) {
+                return .rejected(reason: reason.rawValue)
             }
         case .management, .query:
             return .rejected(reason: "unsupported-effect")

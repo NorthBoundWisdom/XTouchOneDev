@@ -35,6 +35,8 @@ public struct XTouchOneButton: RawRepresentable, Equatable, Sendable {
 
 public enum XTouchOneMIDIError: Error, Equatable, Sendable {
     case invalidChannel
+    case invalidFaderRate
+    case invalidRecallTime
     case invalidDataByte
     case invalidLCDLine
     case invalidSegmentDisplay

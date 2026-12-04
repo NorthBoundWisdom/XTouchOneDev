@@ -33,6 +33,8 @@ def simulated_session():
             {"id": "fader", "op": "act", "args": ["fader", "72"]},
             {"id": "release", "op": "act", "args": ["touch", "false"]},
             {"id": "recall", "op": "recall", "args": ["64"]},
+            {"id": "repeatRecall", "op": "recall", "args": ["64"]},
+            {"id": "nearRecall", "op": "recall", "args": ["65"]},
             {"id": "display", "op": "display", "args": ["led", "23", "on"]},
             {"id": "same", "op": "display", "args": ["led", "23", "on"]},
             {"id": "invalid", "op": "display", "args": ["segments", "000000000000000000000000", "00", "20"]},
@@ -42,12 +44,14 @@ def simulated_session():
             {"id": "end", "op": "status"},
         ],
     )
-    assert len(replies) == 16, replies
+    assert len(replies) == 18, replies
     indexed = {reply["id"]: reply for reply in replies if "id" in reply}
     assert indexed["start"]["result"]["source"] == "simulation", indexed["start"]
     assert indexed["unknown"]["error"] == {"code": "recallRefused", "message": "contactUnknown"}
     assert indexed["touched"]["error"] == {"code": "recallRefused", "message": "touched"}
     assert indexed["recall"]["ok"], indexed["recall"]
+    assert indexed["repeatRecall"]["result"] == {"state": "suppressed", "reason": "duplicateTarget"}
+    assert indexed["nearRecall"]["result"] == {"state": "suppressed", "reason": "withinDeadband"}
     assert indexed["display"]["result"]["state"] == "queued" and indexed["same"]["result"]["state"] == "alreadyAccepted"
     assert indexed["invalid"]["error"]["code"] == "invalidArguments", indexed["invalid"]
     assert all(r["error"]["code"] == "invalidRequest" for r in replies if "id" not in r)

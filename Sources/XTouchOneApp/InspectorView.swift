@@ -156,6 +156,7 @@ struct ControlInspectorView: View {
                 ).accessibilityIdentifier("inspector.recallTarget")
                 Button("发送位置") { model.sendFaderPosition() }
                     .disabled(!model.canSendFaderPosition)
+                    .help("推子保护会跳过重复目标和 1 格内的变化。反向移动至少需要 3 格，两次发送至少间隔 100 毫秒。")
                     .accessibilityIdentifier("inspector.sendFaderPosition")
             }
             Label(

@@ -78,6 +78,9 @@ public struct XTouchOneSession: Sendable {
     private var inputEndpoint: EndpointProvenance?
     var observations: [XTouchOneObservedFact: DeviceObservation] = [:]
 
+    let faderRateHz: Int
+    var faderProtection = FaderProtection()
+
     var grants: Set<XTouchOneOrigin> = []
     var queue: FeedbackQueue<String, XTouchOneDisplayPlan>
     var requests = FeedbackRequestState<String, [UInt8]>(
@@ -94,8 +97,11 @@ public struct XTouchOneSession: Sendable {
     public init(
         source: DeviceSource, profile: XTouchOneMIDIProfile, displayRate: FeedbackQueueRate,
         outputPolicy: XTouchOneOutputPolicy = .observe,
-        mechanismPolicy: XTouchOneMechanismPolicy = .disabled, mappingRevision: String? = nil
+        mechanismPolicy: XTouchOneMechanismPolicy = .disabled, mappingRevision: String? = nil,
+        faderRateHz: Int = 10
     ) throws {
+        guard (1...20).contains(faderRateHz) else { throw XTouchOneMIDIError.invalidFaderRate }
+        self.faderRateHz = faderRateHz
         self.source = source
         self.outputPolicy = outputPolicy
         self.mechanismPolicy = mechanismPolicy
@@ -149,6 +155,7 @@ public struct XTouchOneSession: Sendable {
                 evidence: .deviceReport, context: context, endpoint: endpoint,
                 source: source, at: at)
         }
+        if fact == .faderContact, input.kind == .contactBegan { faderProtection.touchBegan() }
         return .event(event)
     }
 
@@ -202,6 +209,7 @@ public struct XTouchOneSession: Sendable {
         context = nextContext
         inputEndpoint = nextInput
         scope = ContextScope(source: source, context: nextContext, endpoint: nextOutput)
+        faderProtection = FaderProtection()
         observations.removeAll()
         requests.clear()
         latestIssued.removeAll()

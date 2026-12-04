@@ -57,7 +57,7 @@ swift test --scratch-path build/swiftpm
 
 ## 会话
 
-`XTouchOneSession` 是一个由调用方驱动的值类型，组合 ControlSurfaceKit 的连接状态、反馈计划、队列和请求状态。它不读时钟，也不做 I/O。时间、串行化和传输都由调用方提供。
+`XTouchOneSession` 是一个由调用方驱动的值类型，组合 ControlSurfaceKit 的连接状态、反馈计划、队列和请求状态。时间、串行化和传输由调用方提供。省略电机召回请求的时间时，限频使用单调时钟。
 
 - **来源与路由。** 来源（`simulation` 或 `hardware`）在创建时指定。`attach` 需要调用方实际选定的输入、输出端点标识，会话把它们写进每个事件和每份发送计划。
 - **生命周期。** `attach`、`detach` 和 `selectProfile` 都不产生输出。路由、连接状态、模式或通道任一变化都开始新的代次，丢弃排队的显示、已接受缓存和推子观察，旧内容不重放。
@@ -66,7 +66,8 @@ swift test --scratch-path build/swiftpm
 - **重绘。** `requestDisplay` 按显示目标合并，同一目标保留最新值和最初的排队位置。`drainDisplay(at:)` 按速率取出。只有当前代次内、该目标最新一次发送的接受回执才会抑制相同的重复请求。失败或未尝试会让该目标的缓存失效。传输拒绝会启动冷却。
 - **逐次写入。** `writeDisplay` 每次调用产生一次发送，不合并、不抑制，并取代同一目标排队中的重绘。
 - **最终门禁。** 传输写入前调用 `preflight`，它按会话当前状态重新检查代次、端点、授权、输出策略，并确认字节属于显示报文（任何模式下都不会是 CC 70）。写入后用 `complete` 报告实际结果。旧代次的迟到回执保留原有证据，不计入当前状态。
-- **电机召回。** `recallFader(to:)` 是唯一能产生 CC 70 的入口，只有本地调用，没有远程来源参数。会话须以 `mechanismPolicy: .localRecall` 创建（缺省 `disabled`），并且当前代次内收到过松手报文；触摸状态未知或正在触摸都拒绝。最终门禁在写入前再查一次触摸。只要对传输做过尝试，推子位置就回到 `unknown`，等设备重新报告。
+- **电机召回。** `recallFader(to:at:)` 是唯一能产生 CC 70 的入口，只有本地调用，没有远程来源参数。会话须以 `mechanismPolicy: .localRecall` 创建（缺省 `disabled`），并且当前代次内收到过松手报文；触摸状态未知或正在触摸都拒绝。最终门禁在写入前再查一次触摸。实际尝试写入后，推子位置回到 `unknown`，等设备重新报告。触摸会取消已发起但尚未写出的召回，松手后须重新提交。
+- **推子保护。** 100 mm 行程对应 MIDI 0–127，每格约 0.79 mm。目标与设备回报或上次已接受目标相差不超过 1 格时跳过。沿原方向至少变化 2 格才发送，反向至少 3 格。相同的已接受目标会去重，手动接管后可重新召回。电机默认限频 10 Hz（相邻尝试至少间隔 100 ms），可通过 `faderRateHz` 调整为 1–20 Hz。过快请求直接返回 `rateLimited`。空闲、松手和定时刷新均不会补发电机指令。
 - **撤销授权。** `withdrawDisplay` 取消该来源排队的重绘。重新授权不恢复之前的请求。
 
 显示速率没有缺省值，因为硬件的吞吐预算尚未验证。测试用注入时间和 `.bucket(perSecond: 2, burst: 2, failureCooldown: 1)`。
@@ -150,7 +151,7 @@ printf '%s\n' \
 | `events` | `after` 为上次游标，首次用 `0`。返回最多 200 条保留事件、当前游标和 `truncated`。输出事件含 `outcome`（`accepted`、`rejected` 或 `notAttempted`）。 |
 | `display` | `args` 使用 `show` 的位置参数。LCD 反相分别用布尔字段 `invertUpper`、`invertLower`。`queued` 表示入队，`alreadyAccepted` 表示当前代次已有同字节回执。通过 `events` 查发送结果。 |
 | `act` | 模拟会话可执行 `["button","23","true"]`、`["foot","true"]`、`["touch","false"]`、`["fader","72"]`、`["encoder","cw"]`、`["jog","ccw"]`。 |
-| `recall` | 本机电动推子定位。模拟会话传位置（0–127）；实体会话须带 `--write --output <id> --allow-recall`，`args` 依次传位置和当前连接代次（数字字符串）。两种会话均需该代次的松手回报。 |
+| `recall` | 本机电动推子定位。模拟会话传位置（0–127）；实体会话须带 `--write --output <id> --allow-recall`，`args` 依次传位置和当前连接代次（数字字符串）。两种会话均需该代次的松手回报。保护规则跳过目标时返回 `state: suppressed` 及原因，触发限频时返回 `recallRefused / rateLimited`。 |
 | `quit` | 结束会话，丢弃待发送显示。标准输入 EOF 同样结束会话。 |
 
 实体会话只把 CoreMIDI 端点收到的数据记为实体输入，并使用传输回执报告显示写入。`--mode` 和 `--channel` 选择应用解码方式。官方 MIDI 协议没有读取固件、切换设备模式或远程触发实体按键的命令。实体推子召回仍走面板应用中的本地确认。持续输入留档可并行运行只读的 `record`。

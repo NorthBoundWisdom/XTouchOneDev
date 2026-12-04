@@ -306,6 +306,8 @@ private final class ControlSession {
                     throw ControlError.recallRefused("motor write was not accepted")
                 }
                 try reply(["state": "applied"], to: command.id)
+            case .suppressed(let reason):
+                try reply(["state": "suppressed", "reason": reason.rawValue], to: command.id)
             case .refused(let reason): throw ControlError.recallRefused(String(describing: reason))
             }
         case "quit":
